@@ -78,6 +78,16 @@ aside{display:grid;gap:14px;align-content:start}
 .ability{margin-top:10px;padding:10px;border-radius:14px;background:var(--bg);border:2px solid var(--line)}.ability.on{border-color:var(--clever);box-shadow:0 0 0 3px #3f63d833}
 .ability p{margin:4px 0;font-size:14px}.uses{font-size:12px;font-weight:800;color:var(--clever-t)}
 .rb{display:flex;gap:8px;flex-wrap:wrap}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px}
+.mode{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:12px 16px;text-align:left}
+.mode b{display:block;font:800 20px Grandstander,sans-serif}.mode small{color:var(--soft);font-weight:700;font-size:14px}
+.mode[aria-pressed=true]{border-color:var(--clever);box-shadow:0 0 0 4px #3f63d833}
+.mode[data-m=rush][aria-pressed=true]{border-color:var(--brave);box-shadow:0 0 0 4px #c2381f33}
+.rushinfo{background:var(--card);border:2px dashed var(--brave);border-radius:18px;padding:12px 16px;margin-top:12px}.rushinfo p{margin:0}
+.bosses{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:12px 0}
+.bosses div{display:flex;align-items:center;gap:8px;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:6px 10px;font-weight:800;font-size:14px;opacity:.6}
+.bosses div.done{opacity:1;border-color:var(--ok)}.bosses span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--line);flex:none}
+.bosses .done span{background:var(--ok);color:#fff}
 .sheet{width:min(620px,100%);text-align:left;max-height:90vh;overflow:auto;--c:var(--clever)}
 .slist{display:grid;gap:10px;margin:12px 0 16px}.sheet h3,.sheet>.sbody>.tip{text-align:center}.sl{text-align:left}
 .sl{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:10px}
@@ -154,7 +164,7 @@ footer{color:var(--soft);font-size:14px;text-align:center;margin-top:24px}
   <div class="aud"><button class="ghost" id="mus" aria-pressed="true">Music: on</button><button class="ghost" id="snd" aria-pressed="true">Sounds: on</button></div>
  </header>
  <main id="app"></main>
- <footer>Music and sounds start when you first click (use the buttons at the top to switch them off). Every roll is a 20-sided die (a "d20"). Your skill bonus is added on top. Items in your bag help: gear boosts rolls, snacks heal, key items unlock new choices. You can never truly lose: Grandma Mouse always patches you up.</footer>
+ <footer>Music and sounds start when you first click (use the buttons at the top to switch them off). Every roll is a 20-sided die (a "d20"). Your skill bonus is added on top. Items in your bag help: gear boosts rolls, snacks heal, key items unlock new choices. In the story you can never truly lose: Grandma Mouse always patches you up. Boss Rush is the real challenge!</footer>
 </div>
 
 <div class="veil" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="dlg sheet"><div class="sbody"></div></div></div>
@@ -300,9 +310,39 @@ const SCENES={
    {label:'Ask him why he took it',stat:'charm',dc:11,win:'His lip wobbles. "It\'s just... cold and lonely in here."',lose:'"None of your business!" He puffs a hot huff at you. (-1 heart)'}],
   done:'Smoulder sniffles and pushes the Golden Crumb toward you. "I only wanted something warm and glowy for company."'}
 };
+/* ---------- boss rush ---------- */
+Object.assign(SCENES,{
+ rquack:{art:'sink',title:'Captain Quack, Pirate of the Sink',fight:{name:'Captain Quack',hp:2},
+  text:['The rubber-duck captain has turned pirate! "Arr, every crumb that floats in this sink belongs to me, matey!"','Boss fight: win 2 rounds. A failed roll costs a heart.'],
+  choices:[
+   {label:'Leap aboard and grab his hat',stat:'brave',dc:9,win:'You snatch his captain\'s hat. "Me hat! Give it back!"',lose:'He bonks you with his beak and you splash down. (-1 heart)'},
+   {label:'Pull the plug just a little',stat:'clever',dc:9,win:'Glug glug! The whirlpool spins him round and round.',lose:'The plug is stuck. He squirts you with sink water. (-1 heart)'},
+   {label:'Sing a sea shanty with him',stat:'charm',dc:8,win:'"Yo ho, a mouse\'s life for me!" He sings along and forgets to fight.',lose:'"That be the WORST shanty I ever heard!" (-1 heart)'}],
+  done:'"Shiver me feathers!" Captain Quack paddles away in a huff.'},
+ rworm:{art:'bread',title:'Professor Wormsley\'s Final Exam',fight:{name:'Professor Wormsley',hp:2},
+  text:['The bookworm adjusts his spectacles. "Pop quiz! Fail, and you will be sent home with a very stern note."','Boss fight: win 2 rounds.'],
+  choices:[
+   {label:'Answer his trickiest riddle',stat:'clever',dc:10,win:'"Correct again?!" His spectacles fog up in shock.',lose:'"Wrong! Detention!" He swats you with a crust. (-1 heart)'},
+   {label:'Recite a poem about crumbs',stat:'charm',dc:9,win:'He sniffles. "Beautiful. Simply beautiful." He loses his place.',lose:'Your poem rhymes "crumb" with "crumb". (-1 heart)'},
+   {label:'Topple his stack of crusts',stat:'brave',dc:10,win:'Crash! He spends the round re-sorting his library.',lose:'The crusts fall on YOU. (-1 heart)'}],
+  done:'"Top marks, little scholar." Professor Wormsley gives you a gold star and wriggles off to his reading nook.'},
+ rbutter:{art:'fridge',title:'The Butter Sentinel Awakens',fight:{name:'Butter Sentinel',hp:3},
+  text:['No riddles this time. The Butter Sentinel lowers its toothpick spear. "HALT. NONE SHALL REACH THE OVEN."','Boss fight: win 3 rounds.'],
+  choices:[
+   {label:'Charge under its spear',stat:'brave',dc:11,win:'You duck and shove. It wobbles on its plate!',lose:'It thwacks you with the flat of its spear. (-1 heart)'},
+   {label:'Leave the fridge door open so it softens',stat:'clever',dc:10,win:'It starts to go soft and drippy. "I... feel... spreadable..."',lose:'A blast of cold air freezes your whiskers. (-1 heart)'},
+   {label:'Tell it how golden it looks',stat:'charm',dc:11,win:'It blushes and melts a little at the edges.',lose:'"FLATTERY WILL NOT SOFTEN ME." (-1 heart)'}],
+  done:'The Butter Sentinel slumps into a puddle. "Fine. Pass. I need to be refrigerated anyway."'}});
+const RUSH=['rquack','rworm','toaster','spider','rbutter','oven'];
+RUSH.forEach(id=>{if(SCENES[id].hurt===undefined)SCENES[id].hurt=1});
+SCENES.spider.rushDone='Madame Nibs throws up four of her arms. "Fine, fine, you scamp! Off you go!"';
+SCENES.toaster.rushDone='Sir Crusty bows. "You fight with honour, small one."';
+const isRush=()=>S.mode==='rush';
+function rushBest(){try{return JSON.parse(localStorage.getItem('pip-rush'))||{}}catch(e){return {}}}
+const fmtClock=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 ORDER.forEach((id,i)=>{SCENES[id].next=ORDER[i+1]||'end';SCENES[id].place=`Chapter ${i+1} of ${ORDER.length}`;if(SCENES[id].hurt===undefined)SCENES[id].hurt=1});
 
-const fresh=()=>({cls:null,hp:5,max:5,inv:{crumb:2,button:1},found:['crumb','button'],scene:'hole',foe:0,log:null,rolls:0,crits:0,sel:null,spent:[],gave:false,pend:null,ab:1,boost:0,ward:false,play:0});
+const fresh=()=>({cls:null,hp:5,max:5,inv:{crumb:2,button:1},found:['crumb','button'],scene:'hole',foe:0,log:null,rolls:0,crits:0,sel:null,spent:[],gave:false,pend:null,ab:1,boost:0,ward:false,play:0,mode:'story',ri:0,rest:null});
 const S=fresh();
 const pops=new Set();let toastQ=[],toastT;
 /* ---------- audio: procedural music + sound effects (Web Audio, no files) ---------- */
@@ -377,7 +417,7 @@ function music(name){
  const old=A.music,g=A.ctx.createGain();old.gain.cancelScheduledValues(t);old.gain.setValueAtTime(old.gain.value,t);old.gain.linearRampToValueAtTime(.0001,t+.5);setTimeout(()=>{try{old.disconnect()}catch(e){}},3000);
  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(1,t+.7);g.connect(A.vol);A.music=g;seq.next=Math.max(seq.next,t+.05)}
 function musicVol(){if(!A)return;const t=A.ctx.currentTime,v=S.music?(veilOn()?MUSIC_LVL*.45:MUSIC_LVL):0;A.vol.gain.cancelScheduledValues(t);A.vol.gain.setTargetAtTime(v,t,.12)}
-function moodFor(id){if(id==='end')return 'finale';const s=SCENES[id];if(!s)return 'title';if(id==='oven')return 'boss';if(s.fight)return 'fight';return id==='hole'?'title':'explore'}
+function moodFor(id){if(id==='rest')return 'explore';if(id==='rushend')return S.rushWin?'finale':'title';if(isRush())return id==='oven'||id==='rbutter'?'boss':'fight';if(id==='end')return 'finale';const s=SCENES[id];if(!s)return 'title';if(id==='oven')return 'boss';if(s.fight)return 'fight';return id==='hole'?'title':'explore'}
 function audioOn(){
  if(A){if(A.ctx.state==='suspended'&&!document.hidden)A.ctx.resume();return}
  try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;A=makeBus(new C());A.vol.gain.value=0;A.ctx.resume();musicVol();startSeq()}catch(e){A=null}}
@@ -487,8 +527,8 @@ const ART={
   return sky('#203447','#16222f')+tiles+`<rect x="0" y="150" width="600" height="150" fill="#c9d6de"/><rect x="40" y="168" width="520" height="120" rx="40" fill="#7fb6d6"/><rect x="40" y="168" width="520" height="30" rx="14" fill="#a9d6ee"/>
   <path d="M300 20 v60 q0 20 -20 20 h-20" stroke="#c9d1db" stroke-width="16" fill="none" stroke-linecap="round"/><circle cx="300" cy="22" r="14" fill="#dfe6ee"/>
   ${[[180,190,12],[230,176,8],[420,186,14],[470,172,7],[520,194,10],[350,180,9]].map(([x,y,r])=>`<g class="float"><circle cx="${x}" cy="${y}" r="${r}" fill="#ffffff55" stroke="#fff" stroke-width="1.5"/><circle cx="${x-r/3}" cy="${y-r/3}" r="${r/4}" fill="#fff"/></g>`).join('')}
-  <g transform="translate(440 190)" class="float"><ellipse rx="44" ry="22" fill="#ffd84a"/><circle cx="26" cy="-30" r="20" fill="#ffd84a"/><path d="M42 -30 l18 4 -18 6z" fill="#ff9f43"/><circle cx="32" cy="-34" r="3.5" fill="#2a1a14"/><path d="M-30 -8 q-20 -16 -4 -20" fill="#ffc21a"/><path d="M10 -48 h30 l-4 -12 h-22z" fill="#2a1a14"/><circle cx="25" cy="-52" r="3" fill="#ffd84a"/></g>
-  <g transform="translate(330 205)" class="float"><path d="M-12 12 L-9 -6 Q0 -10 9 -6 L12 12 Q0 16 -12 12z" fill="#dfe6ee" stroke="#8d97a3" stroke-width="2"/><circle r="22" fill="#fff6c4" opacity=".25" class="flick"/></g>`},
+  <g id="foe"><g transform="translate(440 190)" class="float"><ellipse rx="44" ry="22" fill="#ffd84a"/><circle cx="26" cy="-30" r="20" fill="#ffd84a"/><path d="M42 -30 l18 4 -18 6z" fill="#ff9f43"/><circle cx="32" cy="-34" r="3.5" fill="#2a1a14"/><path d="M-30 -8 q-20 -16 -4 -20" fill="#ffc21a"/><path d="M10 -48 h30 l-4 -12 h-22z" fill="#2a1a14"/><circle cx="25" cy="-52" r="3" fill="#ffd84a"/></g>
+  </g><g transform="translate(330 205)" class="float"><path d="M-12 12 L-9 -6 Q0 -10 9 -6 L12 12 Q0 16 -12 12z" fill="#dfe6ee" stroke="#8d97a3" stroke-width="2"/><circle r="22" fill="#fff6c4" opacity=".25" class="flick"/></g>`},
  counter:()=>sky('#3c2733','#24161c')+`<circle cx="120" cy="40" r="150" fill="url(#lamp)"/><rect x="0" y="40" width="600" height="26" fill="#d9c2a0"/><rect y="66" width="600" height="234" fill="#4c2f26"/><g stroke="#3c241d" stroke-width="3"><path d="M0 140h600M0 220h600M150 66v234M300 66v234M450 66v234"/></g>
   <g transform="translate(300 52)"><path d="M0 0 h110 v210 q-55 18 -110 0z" fill="#fff4e0"/><g fill="#e0452b"><rect y="40" width="110" height="12"/><rect y="64" width="110" height="5"/><rect y="150" width="110" height="12"/></g></g>
   <g transform="translate(470 4)"><rect width="46" height="38" rx="6" fill="#bfe6ff" opacity=".8"/><rect x="6" y="18" width="34" height="16" fill="#f4c27a"/></g><g transform="translate(530 -2)"><rect width="40" height="44" rx="6" fill="#ffd2a6" opacity=".85"/></g>`,
@@ -533,10 +573,11 @@ const ART={
   <g transform="translate(470 236) scale(.8)"><g class="float"><ellipse cx="0" cy="-20" rx="38" ry="30" fill="#e0452b"/><ellipse cx="4" cy="-14" rx="22" ry="20" fill="#ffb347"/><circle cx="20" cy="-60" r="24" fill="#e95a33"/><path d="M18 -62 q8 -8 16 0" stroke="#1a0d0a" stroke-width="3" fill="none"/><path d="M14 -48 q10 8 20 0" stroke="#7a1d10" stroke-width="3" fill="none"/><path d="M-10 -50 q-50 -50 -40 10 q20 -10 40 0z" fill="#b8321f"/>${S.gave?`<g transform="translate(-30 -40) rotate(30)"><ellipse rx="7" ry="10" fill="#dfe6ee" stroke="#8d97a3" stroke-width="2"/><path d="M0 10 v26" stroke="#c9d1db" stroke-width="4"/></g>`:''}</g></g>`
 };
 const HEROY={floor:236,fridge:252,window:205,drawer:280,toaster:250,bread:246};
-function scene(id){
+function scene(sid){
+ const id=SCENES[sid]?.art||sid;
  const hx=id==='end'?160:id==='toaster'?150:130, hy=id==='sink'?195:(HEROY[id]||262);
  const raft=id==='sink'?`<ellipse cx="118" cy="200" rx="80" ry="12" fill="#ffd84a" stroke="#d99400" stroke-width="2"/>`:'';
- return `<svg viewBox="0 0 600 300" role="img" aria-label="${SCENES[id]?.title||'The ending'}">${ART[id]()}${raft}${hero(S.cls,hx,hy)}</svg>`}
+ return `<svg viewBox="0 0 600 300" role="img" aria-label="${SCENES[sid]?.title||'The ending'}">${ART[id]()}${raft}${hero(S.cls,hx,hy)}</svg>`}
 
 /* ---------- helpers ---------- */
 const laterHas=id=>ORDER.slice(ORDER.indexOf(S.scene)+1).some(s=>SCENES[s].reward?.[id]||SCENES[s].choices.some(c=>c.gain?.[id]));
@@ -550,7 +591,7 @@ function readSlot(n){try{const d=JSON.parse(localStorage.getItem('pip-slot-'+n))
 function delSlot(n){try{localStorage.removeItem('pip-slot-'+n)}catch(e){}}
 try{const old=localStorage.getItem('pip-save');if(old){if(!localStorage.getItem('pip-slot-0')){const o=JSON.parse(old);o.t=o.t||Date.now();localStorage.setItem('pip-slot-0',JSON.stringify(o))}localStorage.removeItem('pip-save')}}catch(e){}
 let noStore=false;
-function save(){if(!(S.cls&&SCENES[S.scene]))return true;const ok=put(0,snap());if(!ok&&!noStore){noStore=true;note('Saving is not available in this browser, so progress will be lost if you leave.')}return ok}
+function save(){if(isRush()||!(S.cls&&SCENES[S.scene]))return true;const ok=put(0,snap());if(!ok&&!noStore){noStore=true;note('Saving is not available in this browser, so progress will be lost if you leave.')}return ok}
 const runKey=d=>d&&[d.cls,d.scene,d.rolls,d.play,d.hp].join('|');
 /* before the autosave gets replaced by a different run, move it into a free manual slot so nothing is lost */
 function backupAuto(){const a=readSlot(0);if(!a)return 0;const k=runKey(a);if([1,2,3].some(n=>runKey(readSlot(n))===k))return 0;
@@ -586,23 +627,28 @@ setInterval(()=>{if(S.cls&&SCENES[S.scene]&&!document.hidden&&app.querySelector(
 const saveIfPlaying=()=>{if(app.querySelector('.game'))save()};addEventListener('pagehide',saveIfPlaying);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveIfPlaying()});
 
 /* ---------- screens ---------- */
+let titleMode='story';
 function titleScreen(){
- music('title');closeSheet();const nw=newest(),any=SLOTS.some(n=>readSlot(n));
+ music('title');closeSheet();const rush=titleMode==='rush',best=rushBest();const nw=newest(),any=SLOTS.some(n=>readSlot(n));
  app.innerHTML=`<div class="stage"><svg viewBox="0 0 600 300" role="img" aria-label="A party of mouse heroes at the mousehole">${ART.hole()}${hero('rogue',70,262,.72,false)}${hero('knight',160,266,.85,false)}${hero('wizard',260,262,.72,false)}</svg><span class="badge">${ORDER.length} chapters · 8 heroes · about 15 minutes</span></div>
  ${nw?`<div class="resume"><span>Latest save: <b>${CLASSES[nw.d.cls].name}</b>, ${SCENES[nw.d.scene].place} (${slotName(nw.n)}).</span><span class="rb"><button class="big" id="resume">Continue</button>${any?`<button class="ghost" id="loadBtn">Load game</button>`:''}</span></div>`:''}
  <div class="how">
   <div><span class="n" style="background:var(--brave)">1</span>Pick one of 8 heroes. Each has a best skill and one special ability per chapter.</div>
   <div><span class="n" style="background:var(--clever)">2</span>Choose what Pip does, then roll the 20-sided die. Meet the number shown!</div>
   <div><span class="n" style="background:var(--charm)">3</span>Collect items, save your game in a slot, and bring the Golden Crumb home.</div></div>
- <h2 style="font-size:clamp(26px,3.4vw,36px);margin:22px 0 12px">${nw?'Or start a new adventure':'Choose your hero'}</h2>
- <div class="heroes">${Object.entries(CLASSES).map(([k,c])=>`<button class="hero" data-cls="${k}" style="--c:${STATS[c.best].c}">${c.easy?'<span class="ribbon">Best first pick</span>':''}
+ <div class="modes" role="group" aria-label="Game mode"><button class="mode" data-m="story" aria-pressed="${!rush}"><b>Story adventure</b><small>11 chapters, saves, can't lose</small></button><button class="mode" data-m="rush" aria-pressed="${rush}"><b>Boss Rush</b><small>6 bosses in a row, one life</small></button></div>
+ ${rush?`<div class="rushinfo"><p><b>Boss Rush:</b> fight Captain Quack, Professor Wormsley, Sir Crusty, Madame Nibs, the Butter Sentinel and Smoulder, one after another. Between fights you pick a treat at a rest stop. Run out of hearts and the run ends. There's no saving, and your story saves are never touched.</p></div>`:''}
+ <h2 style="font-size:clamp(26px,3.4vw,36px);margin:22px 0 12px">${rush?'Choose your Boss Rush hero':nw?'Or start a new adventure':'Choose your hero'}</h2>
+ <div class="heroes">${Object.entries(CLASSES).map(([k,c])=>`<button class="hero" data-cls="${k}" style="--c:${STATS[c.best].c}">${rush?(best[k]?`<span class="ribbon" style="background:var(--clever)">Best: ${best[k].n}/${RUSH.length}${best[k].n===RUSH.length?` in ${fmtClock(best[k].time)}`:''}</span>`:''):c.easy?'<span class="ribbon">Best first pick</span>':''}
   <svg viewBox="0 0 220 150" aria-hidden="true"><circle cx="110" cy="60" r="90" fill="${STATS[c.best].hex}" opacity=".25"/><rect y="130" width="220" height="20" fill="#2a1410"/>${hero(k,k==='ranger'?120:96,136,1,false)}</svg>
   <h3>${c.name}</h3><span class="role">${c.role}</span><p>${c.blurb}</p>
   <span class="bars">${Object.keys(STATS).map(s=>`<span style="--c:${STATS[s].c}"><em>${STATS[s].name}</em>${'<i></i>'.repeat(c.stats[s])}${'<i class="o"></i>'.repeat(4-c.stats[s])}</span>`).join('')}</span>
   <span class="abl"><b>${c.abName}:</b> ${c.abDesc}</span></button>`).join('')}</div>`;
  if(nw)$('#resume').onclick=()=>loadData(readSlot(nw.n));
  const lb=$('#loadBtn');if(lb)lb.onclick=()=>openSheet('load');
+ app.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{if(titleMode===b.dataset.m)return;titleMode=b.dataset.m;sfx('tap');titleScreen();const n=app.querySelector(`.mode[data-m="${titleMode}"]`);n&&n.focus({preventScroll:true})});
  app.querySelectorAll('.hero').forEach(b=>b.onclick=()=>{
+  if(titleMode==='rush')return startRush(b.dataset.cls);
   if(readSlot(0)&&!b.dataset.sure){const k=backupAuto();
    if(k<0){b.dataset.sure=1;let r=b.querySelector('.ribbon');if(!r){r=document.createElement('span');r.className='ribbon';b.prepend(r)}r.textContent='Click again: replaces your autosave';r.style.background='var(--brave)';sfx('tap');return}
    if(k>0)setTimeout(()=>note(`Your last adventure was kept safe in Slot ${k}.`),300)}
@@ -625,10 +671,12 @@ function bagHtml(){
    ${why?`<p class="tip">${why}</p>`:`<button class="use" id="use">Use ${ITEMS[sel].name}</button>`}</div></div>`:`<p class="tip" style="margin:10px 0 0">Tap an item to see what it does.</p>`}</div>`}
 function render(){
  if(S.scene==='end')return endScreen();
+ if(S.scene==='rest')return restScreen();
+ if(S.scene==='rushend')return rushEndScreen();
  music(moodFor(S.scene));
  const sc=SCENES[S.scene],f=sc.fight,st=stats();
  app.innerHTML=`<div class="game"><section>
-  <div class="stage">${scene(S.scene)}<span class="badge">${sc.place}</span>
+  <div class="stage">${scene(S.scene)}<span class="badge">${isRush()?`Boss Rush · Boss ${S.ri+1} of ${RUSH.length}`:sc.place}</span>
   ${f?`<div class="foebar">${f.name}<span class="pips" role="img" aria-label="${S.foe} of ${f.hp} left">${Array.from({length:f.hp},(_,i)=>`<i class="${i<S.foe?'':'off'}"></i>`).join('')}</span></div>`:''}
   <div class="mini" aria-hidden="true">${Array.from({length:S.max},(_,i)=>heart(i<S.hp)).join('')}</div></div>
   <div class="story">
@@ -637,25 +685,86 @@ function render(){
    ${sc.tip?`<p class="tip">${sc.tip}</p>`:''}
    <div class="choices">${sc.choices.map((c,i)=>{
     if(c.req&&!has(c.req)){if(c.consume&&S.found.includes(c.req))return '';
-     return `<button class="ch locked" aria-disabled="true" style="--c:#7d6b5f"><span class="chip">${iconSvg(c.req,'ic')}Locked</span><span><b>${c.label}</b><small>Needs the ${ITEMS[c.req].name}. ${laterHas(c.req)?'Keep exploring to find it!':'You didn\'t pick it up on this adventure. Try a different path next time!'}</small></span><span class="odds"></span></button>`}
+     return `<button class="ch locked" aria-disabled="true" style="--c:#7d6b5f"><span class="chip">${iconSvg(c.req,'ic')}Locked</span><span><b>${c.label}</b><small>Needs the ${ITEMS[c.req].name}. ${isRush()?(S.ri<RUSH.length-1?'You might find it at a rest stop.':'Not in your bag this run.'):laterHas(c.req)?'Keep exploring to find it!':'You didn\'t pick it up on this adventure. Try a different path next time!'}</small></span><span class="odds"></span></button>`}
     if(c.auto)return `<button class="ch" data-i="${i}" style="--c:var(--ok);--t:var(--ok-t)"><span class="chip">${iconSvg(c.req,'ic')}Item</span><span><b>${c.label}</b><small>Uses your ${ITEMS[c.req].name}${c.consume?' (you\'ll give it away)':''}. No roll needed!</small></span><span class="odds">Sure thing · 100%</span></button>`;
     const o=odds(c),s=STATS[c.stat],g=gearFor(c.stat);
     return `<button class="ch" data-i="${i}" style="--c:${s.c};--t:${s.t}"><span class="chip">${s.name}</span><span><b>${c.label}</b><small>Need ${o.n} or more on the die${g.length?` · ${g.map(x=>ITEMS[x].name).join(', ')} helps!`:''}</small></span><span class="odds">${o.w} · ${o.p}%</span></button>`}).join('')}</div>
   </div></section>
-  <aside>
-   <div class="menu"><button class="ghost" id="saveBtn">Save game</button><button class="ghost" id="titleBtn">Title screen</button></div>
-   <div class="panel"><div class="who">${portrait(S.cls)}<div><h3>${CLASSES[S.cls].name}</h3><small>${CLASSES[S.cls].role} · ${fmtTime(S.play)} played</small></div></div><div class="hearts" role="img" aria-label="${S.hp} of ${S.max} hearts">${Array.from({length:S.max},(_,i)=>heart(i<S.hp)).join('')}</div>
-    ${Object.entries(st).map(([k,v])=>{const g=gearFor(k);return `<div class="stat" style="--t:${STATS[k].t}"><span>${STATS[k].name}${g.length?` <small>incl. ${g.map(x=>ITEMS[x].name).join(', ')}</small>`:''}</span><em>+${v}</em></div>`}).join('')}
-    ${abHtml()}</div>
-   ${bagHtml()}
-  </aside></div>`;
+  ${sideHtml()}</div>`;
  pops.clear();
  app.querySelectorAll('.ch[data-i]').forEach(b=>b.onclick=()=>openDice(sc.choices[b.dataset.i],+b.dataset.i));
  app.querySelectorAll('.slot[data-id]').forEach(b=>b.onclick=()=>{if(veilOn())return;const id=b.dataset.id;S.sel=S.sel===id?null:id;sfx('tap');render();const n=app.querySelector(`.slot[data-id="${id}"]`);n&&n.focus()});
+ wireSide();
+}
+function sideHtml(rest){const st=stats();
+ return `<aside>
+   <div class="menu">${isRush()?`<button class="ghost" id="quitBtn">Quit run</button>`:`<button class="ghost" id="saveBtn">Save game</button><button class="ghost" id="titleBtn">Title screen</button>`}</div>
+   <div class="panel"><div class="who">${portrait(S.cls)}<div><h3>${CLASSES[S.cls].name}</h3><small>${CLASSES[S.cls].role} · ${isRush()?`run time ${fmtClock(S.play)}`:`${fmtTime(S.play)} played`}</small></div></div><div class="hearts" role="img" aria-label="${S.hp} of ${S.max} hearts">${Array.from({length:S.max},(_,i)=>heart(i<S.hp)).join('')}</div>
+    ${Object.entries(st).map(([k,v])=>{const g=gearFor(k);return `<div class="stat" style="--t:${STATS[k].t}"><span>${STATS[k].name}${g.length?` <small>incl. ${g.map(x=>ITEMS[x].name).join(', ')}</small>`:''}</span><em>+${v}</em></div>`}).join('')}
+    ${rest?`<div class="ability"><b>${CLASSES[S.cls].abName}</b><p class="tip">Recharges for the next boss.</p></div>`:abHtml()}</div>
+   ${bagHtml()}
+  </aside>`}
+function wireSide(){
+ app.querySelectorAll('.slot[data-id]').forEach(b=>b.onclick=()=>{if(veilOn())return;const id=b.dataset.id;S.sel=S.sel===id?null:id;sfx('tap');render();const n=app.querySelector(`.slot[data-id="${id}"]`);n&&n.focus()});
  const ab=$('#abil');if(ab)ab.onclick=useAbility;
- $('#saveBtn').onclick=()=>openSheet('save');$('#titleBtn').onclick=e=>{if(!save()&&!e.currentTarget.dataset.sure){e.currentTarget.dataset.sure=1;e.currentTarget.textContent='Leave? Progress is lost';return}titleScreen();window.scrollTo({top:0,behavior:'smooth'})};
+ const sb=$('#saveBtn');if(sb)sb.onclick=()=>openSheet('save');
+ const tb=$('#titleBtn');if(tb)tb.onclick=e=>{if(!save()&&!e.currentTarget.dataset.sure){e.currentTarget.dataset.sure=1;e.currentTarget.textContent='Leave? Progress is lost';return}titleScreen();window.scrollTo({top:0,behavior:'smooth'})};
+ const qb=$('#quitBtn');if(qb)qb.onclick=e=>{if(!e.currentTarget.dataset.sure){e.currentTarget.dataset.sure=1;e.currentTarget.textContent='Really quit this run?';sfx('tap');return}titleMode='rush';Object.assign(S,fresh());titleScreen();window.scrollTo({top:0,behavior:'smooth'})};
  const u=$('#use');if(u)u.onclick=()=>{const id=S.sel;useItem(id);if(S.scene!=='end'){const n=app.querySelector(`.slot[data-id="${id}"]`)||app.querySelector('.bag h3');n&&(n.tabIndex=n.tabIndex<0?-1:n.tabIndex,n.focus({preventScroll:true}))}};
 }
+/* ---------- boss rush screens ---------- */
+const TREATS={heal:{name:"Grandma's Soup",desc:'A warm bowl: get back 3 hearts right now.'},crumb:{name:'Two Sugar Crumbs',desc:'Two snacks for your bag. Each heals 1 heart.'},cheese:{name:'Cheese Wedge',desc:ITEMS.cheese.desc},pepper:{name:'Pepper Pouch',desc:ITEMS.pepper.desc},button:{name:'Lucky Button',desc:ITEMS.button.desc},shield:{name:'Thimble Shield',desc:ITEMS.shield.desc},lens:{name:'Glass Bead Lens',desc:ITEMS.lens.desc},petal:{name:'Rose Petal',desc:ITEMS.petal.desc},rope:{name:'Silk Rope',desc:'Unlocks a sure-thing move against Sir Crusty.'},spoon:{name:'Shiny Spoon',desc:'Smoulder loves shiny things... a sure-thing move worth 2 wins.'}};
+function makeRest(){const next=RUSH[S.ri],pool=['crumb','cheese','pepper','button'];
+ ['shield','lens','petal'].forEach(g=>{if(!has(g))pool.push(g)});
+ if(!has('rope')&&RUSH.indexOf('toaster')>=S.ri)pool.push('rope');
+ if(!has('spoon')&&next==='oven')pool.push('spoon','spoon');
+ const out=S.hp<=3?['heal']:[];if(S.hp<S.max&&!out.length)pool.push('heal');
+ while(out.length<3&&pool.length){const i=Math.floor(Math.random()*pool.length),x=pool.splice(i,1)[0];if(!out.includes(x))out.push(x)}
+ return out}
+const heartIcon='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.3-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.7-8 11-8 11z" fill="#fff"/></svg>';
+function restScreen(){
+ music('explore');const nx=SCENES[RUSH[S.ri]];if(!S.rest)S.rest=makeRest();
+ app.innerHTML=`<div class="game"><section>
+  <div class="stage"><svg viewBox="0 0 600 300" role="img" aria-label="Resting on the moonlit windowsill">${ART.window()}${hero(S.cls,130,205)}</svg><span class="badge">Boss Rush · Rest stop</span>
+  <div class="mini" aria-hidden="true">${Array.from({length:S.max},(_,i)=>heart(i<S.hp)).join('')}</div></div>
+  <div class="story">${S.log?`<div class="log ${S.log.t}">${S.log.m}</div>`:''}
+   <h2 tabindex="-1" id="sceneTitle">Rest stop</h2>
+   <p>You catch your breath on the moonlit windowsill. ${S.ri} of ${RUSH.length} bosses down! Next up: <b>${nx.fight.name}</b> (${nx.fight.hp} rounds to win).</p>
+   <p class="tip">Pick one treat for the road. Snacks and items go in your bag; gear works by itself.</p>
+   <div class="choices">${S.rest.map((t,i)=>`<button class="ch" data-t="${i}" style="--c:var(--ok);--t:var(--ok-t)"><span class="chip">${t==='heal'?heartIcon:iconSvg(t,'ic')}Treat</span><span><b>${TREATS[t].name}</b><small>${TREATS[t].desc}</small></span><span class="odds">Take it</span></button>`).join('')}</div>
+  </div></section>
+  ${sideHtml(true)}</div>`;
+ pops.clear();wireSide();
+ app.querySelectorAll('.ch[data-t]').forEach(b=>b.onclick=()=>{const t=S.rest[+b.dataset.t];S.rest=null;
+  if(t==='heal'){const g=Math.min(3,S.max-S.hp);S.hp+=g;sfx('eat');S.log={t:'win',m:`Mmm, Grandma's soup! +${g} heart${g===1?'':'s'}. Now, onward!`}}
+  else{give(t,t==='crumb'?2:1);S.log={t:'win',m:`You pack the ${TREATS[t].name}. Now, onward!`}}
+  go(RUSH[S.ri])});
+}
+function rushEnd(win,msg){
+ S.rushWin=win;S.rushN=win?RUSH.length:S.ri;const b=rushBest(),old=b[S.cls];
+ S.rushNew=!old||S.rushN>old.n||(S.rushN===old.n&&S.play<old.time);
+ if(S.rushNew){b[S.cls]={n:S.rushN,time:S.play};try{localStorage.setItem('pip-rush',JSON.stringify(b))}catch(e){}}
+ S.log={t:win?'win':'lose',m:msg};S.scene='rushend';render();window.scrollTo({top:0,behavior:'smooth'});focusTitle()}
+function rushEndScreen(){
+ const w=S.rushWin;music(moodFor('rushend'));sfx(w?'fanfare':'ko');
+ app.innerHTML=`<div class="stage"><svg viewBox="0 0 600 300" role="img" aria-label="${w?'Victory':'Back at the mousehole'}">${w?ART.end():ART.hole()}${hero(S.cls,160,262)}</svg><span class="badge">Boss Rush · ${w?'Victory!':'Run over'}</span></div>
+ <div class="story">${S.log?`<div class="log ${S.log.t}">${S.log.m}</div>`:''}
+  <h2 tabindex="-1" id="sceneTitle">${w?'Boss Rush complete!':'The run is over!'}</h2>
+  <p>${w?`${CLASSES[S.cls].name} beat all ${RUSH.length} bosses in a row. Legendary!`:`${CLASSES[S.cls].name} defeated ${S.rushN} of ${RUSH.length} bosses before running out of hearts. Grandma Mouse says you'll get them next time.`}${S.rushNew?' <b>That\'s a new best for this hero!</b>':''}</p>
+  <div class="bosses">${RUSH.map((id,i)=>`<div class="${i<S.rushN?'done':''}"><span>${i<S.rushN?'✓':i+1}</span>${SCENES[id].fight.name}</div>`).join('')}</div>
+  <div class="how" style="margin:14px 0;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+   <div><span class="n" style="background:var(--ok)">${S.rushN}/${RUSH.length}</span>bosses beaten</div>
+   <div><span class="n" style="background:var(--clever)">${fmtClock(S.play)}</span>run time</div>
+   <div><span class="n" style="background:var(--brave)">${S.rolls}</span>dice rolled</div>
+   <div><span class="n" style="background:var(--charm)">${S.crits}</span>perfect 20s</div></div>
+  <div class="rb"><button class="big" id="again">Try again</button><button class="ghost" id="other">Choose another hero</button></div></div>`;
+ $('#again').onclick=()=>startRush(S.cls);
+ $('#other').onclick=()=>{titleMode='rush';Object.assign(S,fresh());titleScreen();window.scrollTo({top:0,behavior:'smooth'})};
+}
+function startRush(cls){
+ Object.assign(S,fresh(),{cls,mode:'rush',ri:0,inv:{crumb:2,button:1,pepper:1},found:['crumb','button','pepper']});const c=CLASSES[cls];
+ S.log={t:'info',m:`Boss Rush! ${c.name} must beat ${RUSH.length} bosses in a row with one set of hearts. Your bag has 2 Sugar Crumbs, a Lucky Button and a Pepper Pouch, and ${c.abName} recharges before every boss. Good luck!`};
+ sfx('start');go(RUSH[0])}
 
 /* ---------- dice ---------- */
 let cur=null,curI=-1,rolling=false,result=null;
@@ -706,8 +815,11 @@ function luck(src){
 function burst(n){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const d=$('#dlg');for(let i=0;i<n;i++){const s=document.createElement('i');s.className='spark';
  s.style.cssText=`left:50%;top:40%;background:${['#e0452b','#3f63d8','#ffd84a','#2f9e6e','#ff7eb6'][i%5]};--x:${(Math.random()-.5)*420}px;--y:${(Math.random()-.6)*340}px`;d.appendChild(s);setTimeout(()=>s.remove(),1000)}}
 function shakeFoe(){sfx('hit');const f=document.querySelector('#foe');if(f){f.classList.remove('hit');void f.getBBox;f.classList.add('hit')}}
-function winFight(msg){sfx('victory');const sc=SCENES[S.scene];S.log={t:'win',m:`${msg} ${sc.done}`};if(sc.reward)for(const id in sc.reward)give(id,sc.reward[id]);go(sc.next)}
+function winFight(msg){sfx('victory');const sc=SCENES[S.scene];
+ if(isRush()){const m=`${msg} ${sc.rushDone||sc.done}`;if(S.ri>=RUSH.length-1)return rushEnd(true,m);S.ri++;S.rest=null;S.log={t:'win',m};return go('rest')}
+ S.log={t:'win',m:`${msg} ${sc.done}`};if(sc.reward)for(const id in sc.reward)give(id,sc.reward[id]);go(sc.next)}
 function knockout(msg){
+ if(isRush()){S.hp=0;return rushEnd(false,`${msg} Oof, you're out of hearts!`)}
  const sc=SCENES[S.scene],back=[...new Set(S.spent)].map(i=>ITEMS[i].name);
  S.spent.forEach(id=>{S.inv[id]=(S.inv[id]||0)+1;if(id==='spoon')S.gave=false});S.spent=[];
  S.hp=3;S.ab=1;S.boost=0;S.ward=false;if(sc.fight)S.foe=sc.fight.hp;sfx('ko');
