@@ -46,6 +46,25 @@ header h1 span{display:block;font:italic 500 17px var(--serif);color:var(--soft)
 @media(min-width:900px){.game{grid-template-columns:minmax(0,1fr) 280px}}
 .stage{--fbg:#000;border-radius:4px;overflow:hidden}
 .stage svg{display:block;width:100%;height:auto;aspect-ratio:2/1}
+.board{position:relative;aspect-ratio:2/1}.board>svg{position:absolute;inset:0;height:100%}
+@media(max-width:600px){.stage.arena{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:6px}.stage.arena .badge,.stage.arena .foebar,.stage.arena .mini{position:static;font-size:11px;padding:4px 8px}.stage.arena .board{order:3;flex:0 0 100%;width:100%}}
+.mvs{position:absolute;inset:0;z-index:2;pointer-events:none}
+.mv{position:absolute;width:8.333%;height:16.667%;min-height:0;min-width:0;padding:0;margin:0;border:0;border-radius:3px;background:#8fe3b222;box-shadow:inset 0 0 0 2px #8fe3b2aa;cursor:pointer;pointer-events:auto;animation:mvp 1.4s ease-in-out infinite;transition:background .15s}
+.mv:hover,.mv:focus-visible{background:#8fe3b266;outline:2px solid #fff;outline-offset:-2px}
+.mv.gold{background:#f3d99333;box-shadow:inset 0 0 0 2px #f3d993}
+@keyframes mvp{50%{box-shadow:inset 0 0 0 2px #8fe3b244}}
+.tk{position:absolute;width:7.6%;aspect-ratio:1;transform:translate(-50%,-50%);z-index:3;transition:left .2s ease-out,top .2s ease-out;pointer-events:none}
+.tk::before{content:'';position:absolute;inset:8% 4% -10%;border-radius:50%;background:radial-gradient(#0009,#0000 70%);transform:translateY(18%)}
+.tk>svg,.tk>div{position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden}
+.tk>div>svg,.stage .tk svg{width:100%;height:100%;aspect-ratio:1;display:block}
+.tk.ally>svg{border:0;box-shadow:0 0 0 2px #000,0 0 0 4px #4fc38a,0 0 14px #4fc38a88}
+.tk.enemy>div{box-shadow:0 0 0 2px #000,0 0 0 4px #e0603a,0 0 16px #e0603a99;background:#120c09}
+.tk.enemy{transition:left .45s cubic-bezier(.5,0,.3,1.3),top .45s cubic-bezier(.5,0,.3,1.3)}
+.lunge{animation:lunge .42s ease-in-out}@keyframes lunge{40%{transform:translate(var(--lx),var(--ly)) scale(1.12)}}
+.slash{position:absolute;inset:-20%;z-index:2;background:linear-gradient(135deg,#0000 42%,#fff 48%,#f3d993 52%,#0000 58%);animation:slash .45s ease-out forwards;pointer-events:none}
+@keyframes slash{0%{clip-path:inset(0 100% 100% 0);opacity:1}60%{clip-path:inset(0 0 0 0);opacity:1}100%{opacity:0}}
+.tact{border-left:3px solid #4fc38a;padding-left:10px}
+@media(prefers-reduced-motion:reduce){.tk,.tk.enemy{transition:none}.mv{animation:none}}
 .badge,.foebar{position:absolute;top:12px;background:linear-gradient(#1d140f,#100b08);color:var(--gold-hi);border:1px solid var(--gold-lo);box-shadow:0 0 0 1px #000,0 4px 10px #0008;border-radius:4px;padding:5px 12px;font:700 13px var(--disp);letter-spacing:.06em;z-index:4}
 .badge{left:14px}
 .foebar{right:14px;display:flex;gap:8px;align-items:center}
@@ -480,7 +499,7 @@ function pickScene(t){const pool=t==='fight'?FIGHTS:eventPool(),fresh=pool.filte
 const curNode=()=>S.map&&S.pos&&S.map[S.pos.r]?.[S.pos.i];
 
 const fresh=()=>({cls:null,hp:5,max:5,inv:{crumb:2,button:1},found:['crumb','button'],scene:'hole',foe:0,log:null,rolls:0,crits:0,sel:null,spent:[],gave:false,pend:null,ab:1,boost:0,ward:false,play:0,mode:'run',ri:0,rest:null,
- map:null,pos:null,path:[],coins:0,train:{},fights:0,stops:0,wind:false,reached:false,pick:null,used:[],end:null,perks:[]});
+ map:null,pos:null,path:[],coins:0,train:{},fights:0,stops:0,wind:false,reached:false,pick:null,used:[],end:null,perks:[],arena:null,boostWhy:null});
 const blankMeta=()=>({stars:0,earned:0,runs:0,wins:0,tale:0,journal:0,last:false,best:0,heroes:['knight','wizard','bard','rogue'],perks:[],events:[]});
 let M=blankMeta(),FILE=1;
 const S=fresh();
@@ -620,7 +639,7 @@ function abState(){const c=CLASSES[S.cls],t=ABTYPE();
 function useAbility(){
  if(veilOn()||sheetOn()||!abState().ready)return;const c=CLASSES[S.cls],t=ABTYPE();S.ab--;sfx('lucky');
  if(t==='ward'){S.ward=true;S.log={t:'info',m:`${c.abName}! Your next failed roll won't cost a heart.`}}
- if(t==='boost'){S.boost=3;S.log={t:'info',m:`${c.abName}! +3 to your next roll.`}}
+ if(t==='boost'){S.boost=3;S.boostWhy=null;S.log={t:'info',m:`${c.abName}! +3 to your next roll.`}}
  if(t==='heal'){const g=Math.min(2,S.max-S.hp);S.hp+=g;S.log={t:'win',m:`${c.abName}! You get back ${g} heart${g>1?'s':''}.`}}
  if(t==='strike'){S.foe--;const m=`${c.abName}! ${SCENES[S.scene].fight.name} loses a round.`;if(S.foe<=0)return winFight(m);S.log={t:'win',m:`${m} ${S.foe} left to go!`};save();render();shakeFoe();return}
  save();render();const b=$('#abil');b&&b.focus({preventScroll:true})}
@@ -730,13 +749,81 @@ function scene(sid){
  const raft=id==='sink'?`<ellipse cx="118" cy="200" rx="80" ry="12" fill="#ffd84a" stroke="#d99400" stroke-width="2"/>`:'';
  return painted(ART[id]()+raft,SCENES[sid]?.title||'The ending',[[S.cls,hx,hy]])}
 
+/* ---------- fights on a tile grid: Pip and the foe are tokens on a 9x5 battle map ---------- */
+const AG={w:9,h:5,t:50,ox:75,oy:42};
+const cheb=(p,q)=>Math.max(Math.abs(p[0]-q[0]),Math.abs(p[1]-q[1]));
+const ARENA={sink:{a:'#2f5a73',b:'#2a5268',d:'#9fd3ff',name:'the soapy sink'},bread:{a:'#6b4a2c',b:'#604228',d:'#e9b872',name:'the bread bin'},toaster:{a:'#666c74',b:'#5c626a',d:'#ffb35a',name:'the toaster top'},
+ spider:{a:'#4a3860',b:'#423254',d:'#ff9ec7',name:'the spice rack'},fridge:{a:'#7fa3bb',b:'#7499b1',d:'#e8f6ff',name:'the fridge shelf'},oven:{a:'#3a2a26',b:'#33241f',d:'#ff7a1a',name:'the oven floor'}};
+/* where each foe sits in its painted scene, so its token can show a close-up of that art */
+const FOEVIEW={sink:[445,165,130],bread:[462,205,128],toaster:[312,195,140],spider:[420,135,150],fridge:[432,195,140],oven:[430,160,140]};
+const arenaId=()=>SCENES[S.scene]?.art||S.scene;
+const freeTile=(a,x,y)=>x>=0&&y>=0&&x<AG.w&&y<AG.h&&!a.ob.some(o=>o[0]===x&&o[1]===y)&&!(a.foe[0]===x&&a.foe[1]===y)&&!(a.pip[0]===x&&a.pip[1]===y);
+function reach(a,from,max,isFree){const key=p=>p[0]+','+p[1],prev={[key(from)]:null},q=[[from,0]],out=[];
+ while(q.length){const [p,d]=q.shift();if(d>=max)continue;for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const n=[p[0]+dx,p[1]+dy],k=key(n);if((dx||dy)&&!(k in prev)&&isFree(n[0],n[1])){prev[k]=p;out.push(n);q.push([n,d+1])}}}
+ return {tiles:out,path:t=>{const r=[];let c=t;while(c){r.unshift(c);c=prev[key(c)]}return r.slice(1)}}}
+function newArena(){const a={pip:[1,2],foe:[7,2],ob:[],glim:null,moved:false},cells=[];
+ for(let x=3;x<=5;x++)for(let y=0;y<AG.h;y++)if(y!==2||x===4)cells.push([x,y]);
+ for(let k=0;k<3;k++){const c=cells.splice(Math.floor(Math.random()*cells.length),1)[0];a.ob.push([c[0],c[1],k])}
+ spawnGlim(a);return a}
+function spawnGlim(a){const f=[];for(let x=2;x<=6;x++)for(let y=0;y<AG.h;y++)if(freeTile(a,x,y))f.push([x,y]);a.glim=f.length?f[Math.floor(Math.random()*f.length)]:null}
+/* stand next to the foe for a +1 on Brave moves, or keep 3+ tiles away for a +1 on Clever ones */
+function posBonus(c){const a=S.arena;if(!a||!SCENES[S.scene]?.fight||!c||c.auto||S.foe<=0)return 0;const d=cheb(a.pip,a.foe);return c.stat==='brave'&&d<=1?1:c.stat==='clever'&&d>=3?1:0}
+const rollBonus=c=>stats()[c.stat]+S.boost+posBonus(c);
+function posHint(c){const a=S.arena,f=SCENES[S.scene]?.fight;if(!a||!f||c.auto)return '';const p=posBonus(c),n=f.name;
+ if(c.stat==='brave')return p?` · +1 for standing next to ${n}`:` · Step next to ${n} for +1`;
+ if(c.stat==='clever')return p?' · +1 for keeping your distance':` · Stand 3+ tiles from ${n} for +1`;return ''}
+const tPct=(x,y)=>[(AG.ox+(x+.5)*AG.t)/6,(AG.oy+(y+.5)*AG.t)/3];
+const PROP=[
+ (x,y)=>`<rect x="${x+9}" y="${y+12}" width="36" height="32" rx="5" fill="#f4f1ea" stroke="#b9b2a2" stroke-width="2"/><path d="M${x+9} ${y+22}h36" stroke="#d8d2c4"/><rect x="${x+9}" y="${y+12}" width="36" height="8" rx="4" fill="#fff"/>`,
+ (x,y)=>`<ellipse cx="${x+27}" cy="${y+42}" rx="17" ry="5" fill="#00000055"/><rect x="${x+12}" y="${y+12}" width="30" height="30" rx="3" fill="#c0392b"/><g stroke="#8e2a20" stroke-width="2">${[18,24,30,36].map(v=>`<path d="M${x+12} ${y+v}h30"/>`).join('')}</g><rect x="${x+8}" y="${y+8}" width="38" height="7" rx="2" fill="#d9a441"/><rect x="${x+8}" y="${y+39}" width="38" height="7" rx="2" fill="#d9a441"/>`,
+ (x,y)=>`<ellipse cx="${x+27}" cy="${y+44}" rx="19" ry="5" fill="#00000055"/><path d="M${x+10} ${y+16}h34l-4 26h-26z" fill="#fff4e0" stroke="#d9c2a0" stroke-width="2"/><path d="M${x+44} ${y+20}q9 2 6 10q-3 5 -8 4" stroke="#fff4e0" stroke-width="4" fill="none"/><path d="M${x+14} ${y+24}h26" stroke="#3f63d8" stroke-width="3"/>`];
+function arenaSvg(){const a=S.arena,id=arenaId(),th=ARENA[id]||ARENA.oven,{w,h,t,ox,oy}=AG;let tiles='',deco='';
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=hh(x,y,id.length);tiles+=`<rect x="${ox+x*t}" y="${oy+y*t}" width="${t}" height="${t}" fill="${(x+y)%2?th.a:th.b}"/>`;if(v<.3)tiles+=`<rect x="${ox+x*t}" y="${oy+y*t}" width="${t}" height="${t}" fill="#000" opacity=".1"/>`;
+  if(id==='oven'&&v>.82)deco+=`<rect class="flick" x="${ox+x*t+4}" y="${oy+y*t+4}" width="${t-8}" height="${t-8}" rx="4" fill="#ff7a1a" opacity=".35"/>`;
+  if(id==='sink'&&v>.84)deco+=`<ellipse cx="${ox+x*t+t/2}" cy="${oy+y*t+t/2}" rx="18" ry="9" fill="#9fd3ff" opacity=".3"/>`;
+  if(id==='fridge'&&v>.85)deco+=`<path d="M${ox+x*t+27} ${oy+y*t+14}v26M${ox+x*t+14} ${oy+y*t+27}h26M${ox+x*t+18} ${oy+y*t+18}l18 18M${ox+x*t+36} ${oy+y*t+18}l-18 18" stroke="#fff" stroke-width="1.5" opacity=".6"/>`;
+  if((id==='bread'||id==='toaster')&&v>.8)deco+=`<g fill="${th.d}" opacity=".6"><circle cx="${ox+x*t+15}" cy="${oy+y*t+20}" r="2.5"/><circle cx="${ox+x*t+34}" cy="${oy+y*t+34}" r="2"/><circle cx="${ox+x*t+24}" cy="${oy+y*t+12}" r="1.6"/></g>`}
+ if(id==='spider')deco+=`<g stroke="#fff" stroke-opacity=".28" fill="none">${[1,2,3].map(k=>`<path d="M${ox} ${oy+k*30}Q${ox+k*22} ${oy+k*22} ${ox+k*30} ${oy}"/>`).join('')}<path d="M${ox} ${oy}l100 100M${ox} ${oy}l40 110M${ox} ${oy}l110 40"/></g>`;
+ const ob=a.ob.map(([x,y,k])=>`<g transform="translate(${ox+x*t} ${oy+y*t}) scale(${t/54})">${PROP[k%3](0,0)}</g>`).join('');
+ const gl=a.glim?`<g class="flick" transform="translate(${ox+a.glim[0]*t} ${oy+a.glim[1]*t}) scale(${t/54})"><rect x="3" y="3" width="48" height="48" rx="6" fill="#f3d993" opacity=".35" stroke="#f3d993" stroke-width="2"/><path d="M27 12l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#fff3c4"/></g>`:'';
+ return `<svg viewBox="0 0 600 300" role="img" aria-label="Battle map on ${th.name}: ${CLASSES[S.cls].name} against ${SCENES[S.scene].fight.name}">${MOOD}
+  <defs><pattern id="aHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v7" stroke="#2a1f17" stroke-width="1.6"/></pattern><pattern id="aGrid" width="${t}" height="${t}" x="${ox}" y="${oy}" patternUnits="userSpaceOnUse"><path d="M${t} 0V${t}H0" fill="none" stroke="#000" stroke-opacity=".35"/></pattern></defs>
+  <rect width="600" height="300" fill="#0f0b08"/><rect width="600" height="300" fill="url(#aHatch)"/>
+  <rect x="${ox-7}" y="${oy-7}" width="${w*t+14}" height="${h*t+14}" rx="4" fill="#2e231b" stroke="#000"/>${tiles}<rect x="${ox}" y="${oy}" width="${w*t}" height="${h*t}" fill="url(#aGrid)"/>${deco}${gl}${ob}
+  <rect width="600" height="300" fill="url(#vig)"/></svg>`}
+function foeToken(){const id=arenaId(),[cx,cy,s]=FOEVIEW[id]||FOEVIEW.oven,art=ART[id]?ART[id]().replace(/id="foe"/g,''):'';
+ return `<svg viewBox="${cx-s/2} ${cy-s/2} ${s} ${s}" aria-hidden="true">${art}</svg>`}
+function arenaHtml(){const a=S.arena,f=SCENES[S.scene].fight,[px,py]=tPct(...a.pip),[fx,fy]=tPct(...a.foe),busy=a.moved||S.foe<=0;
+ const moves=busy?'':reach(a,a.pip,3,(x,y)=>freeTile(a,x,y)).tiles.map(([x,y])=>`<button class="mv${a.glim&&a.glim[0]===x&&a.glim[1]===y?' gold':''}" data-mv="${x},${y}" style="left:${(AG.ox+x*AG.t)/6}%;top:${(AG.oy+y*AG.t)/3}%" aria-label="Move to column ${x+1}, row ${y+1}${a.glim&&a.glim[0]===x&&a.glim[1]===y?': golden tile, +2 to your next roll':''}${cheb([x,y],a.foe)<=1?`: next to ${f.name}`:''}"></button>`).join('');
+ return `<div class="board">${arenaSvg()}<div class="mvs">${moves}</div>
+  <div class="tk ally" id="pipTok" style="left:${px}%;top:${py}%">${portrait(S.cls)}</div>
+  <div class="tk enemy" id="foeTok" style="left:${fx}%;top:${fy}%"><div id="foe">${foeToken()}</div></div></div>`}
+/* foe repositions after each round: half the time it closes in on Pip, otherwise it slips somewhere new */
+function moveFoe(){const a=S.arena,r=reach(a,a.foe,2,(x,y)=>freeTile(a,x,y)).tiles;if(!r.length)return;
+ const t=Math.random()<.5?r.reduce((b,p)=>cheb(p,a.pip)<cheb(b,a.pip)?p:b,r[0]):r[Math.floor(Math.random()*r.length)];a.foe=t}
+let arenaBusy=false;
+function stepPip(x,y){const a=S.arena;if(arenaBusy||veilOn()||!a||a.moved||S.foe<=0)return;const R=reach(a,a.pip,3,(i,j)=>freeTile(a,i,j)),path=R.path([x,y]);if(!path.length)return;
+ const tok=$('#pipTok'),done=()=>{arenaBusy=false;a.pip=[x,y];a.moved=true;let m=`You move to a new tile.`;
+  if(a.glim&&a.glim[0]===x&&a.glim[1]===y){a.glim=null;S.boost+=2;S.boostWhy='the golden tile';sfx('lucky');m='You step onto the golden tile and feel lucky: +2 to your next roll!'}
+  const d=cheb(a.pip,a.foe),f=SCENES[S.scene].fight.name;m+=d<=1?` You're right next to ${f}: Brave moves get +1.`:d>=3?' From here, Clever moves get +1.':'';
+  S.log={t:'info',m};save();render();const b=app.querySelector('.ch[data-k="1"]');b&&b.focus({preventScroll:true})};
+ if(!tok||matchMedia('(prefers-reduced-motion: reduce)').matches)return done();
+ arenaBusy=true;app.querySelectorAll('.mv').forEach(b=>b.remove());let k=0;const step=()=>{if(!document.contains(tok)){arenaBusy=false;return}if(k>=path.length)return done();const [l,t]=tPct(...path[k++]);tok.style.left=l+'%';tok.style.top=t+'%';sfx('step');setTimeout(step,200)};step()}
+function wireArena(){app.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const [x,y]=b.dataset.mv.split(',').map(Number);stepPip(x,y)})}
+/* after a round: the hit lands (slash on the foe) or the foe lunges at Pip, then the foe slides to its new tile */
+function arenaRound(ok,from){const ft=$('#foeTok'),pt=$('#pipTok');if(!ft||!pt)return;const [fl,ftp]=tPct(...from),[l,t]=[ft.style.left,ft.style.top];
+ ft.style.transition='none';ft.style.left=fl+'%';ft.style.top=ftp+'%';void ft.offsetWidth;ft.style.transition='';
+ const inner=$('#foe');if(ok){const s=document.createElement('i');s.className='slash';ft.appendChild(s);setTimeout(()=>s.remove(),500)}
+ else{const [px,py]=S.arena.pip,dx=Math.sign(px-from[0])*14,dy=Math.sign(py-from[1])*14;inner.style.setProperty('--lx',dx+'px');inner.style.setProperty('--ly',dy+'px');inner.classList.add('lunge');setTimeout(()=>inner.classList.remove('lunge'),420)}
+ setTimeout(()=>{if(document.contains(ft)){ft.style.left=l;ft.style.top=t}},matchMedia('(prefers-reduced-motion: reduce)').matches?0:480)}
+
 /* ---------- helpers ---------- */
-const need=c=>Math.max(1,c.dc-stats()[c.stat]-S.boost);
+const need=c=>Math.max(1,c.dc-rollBonus(c));
 function odds(c){if(c.auto)return {n:0,p:100,w:'Sure thing'};const n=need(c),p=Math.min(20,21-n)*5;const w=p>=80?'Very likely':p>=60?'Good chance':p>=40?'Risky':'Long shot';return {n,p,w}}
 const heart=f=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.3-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.7-8 11-8 11z" fill="${f?'var(--heart)':'none'}" stroke="var(--heart)" stroke-width="2"/></svg>`;
 /* ---------- save files: each holds its own meta progress plus the one run in progress ---------- */
 const FILES=[1,2,3];
-const RUNKEYS=['cls','hp','max','inv','found','scene','foe','rolls','crits','log','spent','gave','pend','ab','boost','ward','play','map','pos','path','coins','train','fights','stops','wind','reached','pick','used','perks'];
+const RUNKEYS=['cls','hp','max','inv','found','scene','foe','rolls','crits','log','spent','gave','pend','ab','boost','ward','play','map','pos','path','coins','train','fights','stops','wind','reached','pick','used','perks','arena','boostWhy'];
 const PSEUDO=['map','camp','treasure','shop'];
 const validRun=r=>!!(r&&CLASSES[r.cls]&&Array.isArray(r.map)&&r.map.length===MAP_ROWS&&r.pos&&r.map[r.pos.r]?.[r.pos.i]&&(SCENES[r.scene]||PSEUDO.includes(r.scene)));
 function snap(){const o={};RUNKEYS.forEach(k=>o[k]=S[k]);return JSON.parse(JSON.stringify(o))}
@@ -830,7 +917,7 @@ function titleScreen(){
   startRun(k)});
  if(oldGift){oldGift=false;setTimeout(()=>note('Welcome back! The kitchen is a new adventure every night now, so Grandma gave you 10 Crumb Stars.'),400)}
 }
-function go(id){sfx('page');S.scene=id;S.spent=[];S.sel=null;S.ab=1;S.boost=0;S.ward=false;if(SCENES[id]?.fight)S.foe=SCENES[id].fight.hp;save();render();window.scrollTo({top:0,behavior:'smooth'});focusTitle()}
+function go(id){sfx('page');S.scene=id;S.spent=[];S.sel=null;S.ab=1;S.boost=0;S.boostWhy=null;S.ward=false;S.arena=SCENES[id]?.fight?newArena():null;if(SCENES[id]?.fight)S.foe=SCENES[id].fight.hp;save();render();window.scrollTo({top:0,behavior:'smooth'});focusTitle()}
 function abHtml(){const c=CLASSES[S.cls],st=abState();
  return `<div class="ability${st.on?' on':''}"><b>${c.abName}</b> <span class="uses">${S.ab>0?`1 use ${isRush()?'this fight':'at this stop'}`:'recharging'}</span><p>${c.abDesc}</p>
   ${st.ready?`<button class="use" id="abil" style="background:var(--clever)">Use ${c.abName}</button>`:`<p class="tip">${st.msg}</p>`}</div>`}
@@ -860,6 +947,7 @@ function render(){
  if(S.scene==='shop')return shopScreen();
  music(moodFor(S.scene));
  const sc=SCENES[S.scene],f=sc.fight,tx=typeof sc.text==='function'?sc.text():sc.text;let k=0;
+ if(f&&!S.arena)S.arena=newArena();
  const chs=sc.choices.map((c,i)=>{
   if(c.consume&&S.spent.includes(c.req))return '';
   if(c.req&&!has(c.req)){if(c.consume&&S.found.includes(c.req))return '';
@@ -868,19 +956,21 @@ function render(){
    return chBtn(++k,'','var(--psoft)',`${iconSvg(c.req,'ic')}Locked`,c.label,`Needs the ${ITEMS[c.req].name}. ${where}`,'',true)}
   if(c.auto)return chBtn(++k,`data-i="${i}"`,'var(--ok-p)',`${iconSvg(c.req,'ic')}${ITEMS[c.req].name}`,c.label,`Uses your ${ITEMS[c.req].name}${c.consume?' (you\'ll give it away)':''}. No roll needed!`,'Sure thing<br>100%');
   const o=odds(c),s=STATS[c.stat],g=gearFor(c.stat);
-  return chBtn(++k,`data-i="${i}"`,s.p,s.name,c.label,`Target ${c.dc}: you need ${o.n}+ on the die${g.length?` · ${g.map(x=>ITEMS[x].name).join(', ')} helps!`:''}`,`${o.w}<br>${o.p}%`)}).join('');
+  return chBtn(++k,`data-i="${i}"`,s.p,s.name,c.label,`Target ${c.dc}: you need ${o.n}+ on the die${g.length?` · ${g.map(x=>ITEMS[x].name).join(', ')} helps!`:''}${posHint(c)}`,`${o.w}<br>${o.p}%`)}).join('');
  app.innerHTML=`<div class="game"><section>
-  <div class="stage">${scene(S.scene)}<span class="badge">${isRush()?`Boss Rush · Boss ${S.ri+1} of ${RUSH.length}`:stopBadge(S.scene==='oven'?'boss':curNode().t)}</span>
+  <div class="stage${f?' arena':''}">${f?arenaHtml():scene(S.scene)}<span class="badge">${isRush()?`Boss Rush · Boss ${S.ri+1} of ${RUSH.length}`:stopBadge(S.scene==='oven'?'boss':curNode().t)}</span>
   ${f?`<div class="foebar">${f.name}<span class="pips" role="img" aria-label="${S.foe} of ${f.hp} left">${Array.from({length:f.hp},(_,i)=>`<i class="${i<S.foe?'':'off'}"></i>`).join('')}</span></div>`:''}
   ${heartsMini()}</div>
   <div class="story">${logHtml()}
    <h2 tabindex="-1" id="sceneTitle">${sc.title}</h2>${tx.map(t=>`<p>${t}</p>`).join('')}
    ${sc.tip?`<p class="tip">${sc.tip}</p>`:''}
+   ${f?`<p class="tip tact"><b>Tactics (optional):</b> tap a glowing tile to move up to 3 squares, once per round. Next to ${f.name}: +1 Brave. 3+ squares away: +1 Clever. Golden tile: +2 to your next roll.</p>`:''}
    <div class="choices">${chs}</div>
   </div></section>
   ${sideHtml()}</div>`;
  pops.clear();
- app.querySelectorAll('.ch[data-i]').forEach(b=>b.onclick=()=>openDice(sc.choices[b.dataset.i],+b.dataset.i));
+ app.querySelectorAll('.ch[data-i]').forEach(b=>b.onclick=()=>{if(arenaBusy)return;openDice(sc.choices[b.dataset.i],+b.dataset.i)});
+ if(f)wireArena();
  wireSide();
 }
 function sideHtml(abNote){const st=stats();
@@ -1138,17 +1228,17 @@ function openDice(c,i){
   $('#dT').textContent=`Using your ${it.name}`;$('#dNeed').textContent='Items like this always work. No roll needed!';$('#dieNum').textContent='★';
   result={ok:true,auto:true};$('#dSum').textContent='';const v=$('#dVer');v.textContent='Sure thing!';v.style.color='var(--gold-hi)';
   $('#dOut').textContent=c.win;showPost();sfx('success');burst(26);return}
- const st=STATS[c.stat],o=odds(c),b=stats()[c.stat]+S.boost;
+ const st=STATS[c.stat],o=odds(c),b=rollBonus(c),pb=posBonus(c),why=[S.boost?`+${S.boost} from ${S.boostWhy||CLASSES[S.cls].abName}`:'',pb?`+1 from where you stand`:''].filter(Boolean);
  $('#dlg').style.setProperty('--c',st.c);$('#dieFace').setAttribute('fill',st.hex);
  $('#dT').textContent=`${st.name} check`;
  $('#dcNum').textContent=c.dc;$('#bonNum').textContent='+'+b;
- $('#dNeed').innerHTML=`Your ${st.name} bonus is +${b}${S.boost?` (with +${S.boost} from ${CLASSES[S.cls].abName})`:''}. Roll <b>${o.n} or higher</b> on the die!`;
+ $('#dNeed').innerHTML=`Your ${st.name} bonus is +${b}${why.length?` (with ${why.join(' and ')})`:''}. Roll <b>${o.n} or higher</b> on the die!`;
  $('#dieNum').textContent='?';$('#rollBtn').focus();sfx('open');
 }
 function showResult(r,fresh,bonus){
- const b=bonus??(stats()[cur.stat]+S.boost),tot=r+b,ok=tot>=cur.dc,die=$('#die');
+ const b=bonus??rollBonus(cur),tot=r+b,ok=tot>=cur.dc,die=$('#die');
  result={r,ok,crit:r===20};
- if(fresh){S.rolls++;if(r===20)S.crits++;S.boost=0;S.pend={ci:curI,r,b};save()}
+ if(fresh){S.rolls++;if(r===20)S.crits++;S.boost=0;S.boostWhy=null;S.pend={ci:curI,r,b};save()}
  $('#dieNum').textContent=r;die.classList.remove('spin');die.classList.add('land');dieState(ok?'won':'lost');
  $('#dSum').textContent=`${r} + ${b} = ${tot}  vs target ${cur.dc}`;
  const v=$('#dVer');v.textContent=r===20?'Critical success!':ok?'Success!':'Not this time...';v.style.color=ok?'var(--gold-hi)':'var(--brave-t)';v.style.animation='none';void v.offsetWidth;v.style.animation='';
@@ -1167,13 +1257,13 @@ function roll(){
 function luck(src){
  if(!result||result.ok)return;
  if(src==='ab'){if(CLASSES[S.cls].ab!=='reroll'||S.ab<=0)return;S.ab--}else{if(!has('button'))return;take('button')}
- const keep=S.pend&&S.pend.b;result=null;S.pend=null;if(keep!=null)S.boost=Math.max(0,keep-stats()[cur.stat]);save();
+ const keep=S.pend&&S.pend.b;result=null;S.pend=null;if(keep!=null)S.boost=Math.max(0,keep-stats()[cur.stat]-posBonus(cur));save();
  $('#dieNum').textContent='?';dieState();$('#luckBtn').classList.add('hide');$('#abBtn').classList.add('hide');$('#dPost').classList.add('hide');$('#dPre').classList.remove('hide');
  $('#dNeed').textContent=src==='ab'?`${CLASSES[S.cls].abName}! You wriggle free... roll again!`:'You rub the Lucky Button... the die gets another chance!';$('#rollBtn').focus();sfx('lucky');
 }
 function burst(n){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const d=$('#dlg');for(let i=0;i<n;i++){const s=document.createElement('i');s.className='spark';
  s.style.cssText=`left:50%;top:45%;background:${['#f3d993','#c9a24a','#fff3c4','#e0603a','#f0c75c'][i%5]};--x:${(Math.random()-.5)*420}px;--y:${(Math.random()-.6)*340}px`;d.appendChild(s);setTimeout(()=>s.remove(),1000)}}
-function shakeFoe(){sfx('hit');const f=document.querySelector('#foe');if(f){f.classList.remove('hit');void f.getBBox;f.classList.add('hit')}}
+function shakeFoe(){sfx('hit');const f=document.querySelector('#foe');if(f){f.classList.remove('hit');f.getBoundingClientRect();f.classList.add('hit')}}
 function winFight(msg){sfx('victory');const sc=SCENES[S.scene];
  if(isRush()){const m=`${msg} ${sc.rushDone||sc.done}`;if(S.ri>=RUSH.length-1)return rushEnd(true,m);S.ri++;S.rest=null;S.log={t:'win',m};return go('rest')}
  S.fights++;S.coins+=5;if(sc.reward)for(const id in sc.reward)give(id,sc.reward[id]);
@@ -1200,7 +1290,9 @@ function cont(){
  if(sc.fight){
   if(ok)S.foe-=crit?2:(c.dmg||1);
   if(S.foe<=0)return winFight(msg);
-  S.log={t:ok?'win':'lose',m:msg+(ok?` ${sc.fight.name} has ${S.foe} left to go!`:'')};save();render();focusTitle();
+  const a=S.arena,from=a?[...a.foe]:null;if(a){a.moved=false;moveFoe();if(!a.glim)spawnGlim(a)}
+  S.log={t:ok?'win':'lose',m:msg+(ok?` ${sc.fight.name} has ${S.foe} left to go!`:'')+(a?` ${sc.fight.name} moves. You can move again.`:'')};save();render();focusTitle();
+  if(a)arenaRound(ok,from);
   if(ok)shakeFoe();
   return}
  const coin=ok?(c.coin||2):0;S.coins+=coin;
