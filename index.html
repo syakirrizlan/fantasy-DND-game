@@ -28,7 +28,7 @@ button:focus-visible{outline:3px solid var(--clever);outline-offset:3px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 header h1{font-size:clamp(28px,4.4vw,46px)}
 header h1 span{display:block;font:700 15px Nunito,sans-serif;color:var(--soft);margin-top:6px}
-.ghost{background:var(--card);border:2px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:800}
+.aud{display:flex;gap:8px;flex-wrap:wrap}.ghost{background:var(--card);border:2px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:800}
 .game{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 @media(min-width:900px){.game{grid-template-columns:minmax(0,1fr) 270px}}
 .stage{background:#2b1712;border-radius:22px;overflow:hidden;box-shadow:0 14px 0 -6px #00000022,0 0 0 4px var(--line);position:relative}
@@ -131,10 +131,10 @@ footer{color:var(--soft);font-size:14px;text-align:center;margin-top:24px}
 <div class="wrap">
  <header>
   <h1>Pip and the Midnight Kitchen<span>A tiny tabletop adventure. No rules to learn: pick, roll, cheer.</span></h1>
-  <button class="ghost" id="snd" aria-pressed="true">Sound: on</button>
+  <div class="aud"><button class="ghost" id="mus" aria-pressed="true">Music: on</button><button class="ghost" id="snd" aria-pressed="true">Sounds: on</button></div>
  </header>
  <main id="app"></main>
- <footer>Every roll is a 20-sided die (a "d20"). Your skill bonus is added on top. Items in your bag help: gear boosts rolls, snacks heal, key items unlock new choices. You can never truly lose: Grandma Mouse always patches you up.</footer>
+ <footer>Music and sounds start when you first click (use the buttons at the top to switch them off). Every roll is a 20-sided die (a "d20"). Your skill bonus is added on top. Items in your bag help: gear boosts rolls, snacks heal, key items unlock new choices. You can never truly lose: Grandma Mouse always patches you up.</footer>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -276,11 +276,108 @@ const SCENES={
 ORDER.forEach((id,i)=>{SCENES[id].next=ORDER[i+1]||'end';SCENES[id].place=`Chapter ${i+1} of ${ORDER.length}`;if(SCENES[id].hurt===undefined)SCENES[id].hurt=1});
 
 const fresh=()=>({cls:null,hp:5,max:5,inv:{crumb:2,button:1},found:['crumb','button'],scene:'hole',foe:0,log:null,rolls:0,crits:0,sel:null,spent:[],gave:false,pend:null});
-const S=Object.assign(fresh(),{sound:true});
+const S=fresh();
 const pops=new Set();let toastQ=[],toastT;
-let ac;
-function beep(f=440,d=.12,type='triangle',vol=.08){if(!S.sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
-const tune=(n,t='triangle')=>n.forEach((f,i)=>setTimeout(()=>beep(f,.18,t),i*110));
+/* ---------- audio: procedural music + sound effects (Web Audio, no files) ---------- */
+const AUDIO_PREF=(()=>{try{return JSON.parse(localStorage.getItem('pip-audio'))||{}}catch(e){return {}}})();
+S.music=AUDIO_PREF.music!==false;S.sfx=AUDIO_PREF.sfx!==false;
+const MUSIC_LVL=.55,NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const midi=s=>{const m=/^([A-G])([b#]?)(\d)$/.exec(s);return 12*(+m[3]+1)+NOTE[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)};
+const hz=m=>440*2**((m-69)/12);
+const chordOf=(n,o=3)=>{const m=/^([A-G])([b#]?)(m?)$/.exec(n),r=midi(m[1]+m[2]+o);return [r,r+(m[3]?3:4),r+7]};
+function mel(str){const tk=str.replace(/\|/g,' ').trim().split(/\s+/),out=[];tk.forEach((t,i)=>{if(t==='.'||t==='-')return;let l=1;while(tk[i+l]==='.')l++;out[i]={m:midi(t),l}});out.len=tk.length;return out}
+/* drum strings are 16 steps: k=kick s=snare h=hat x=kick+hat */
+const TRACKS={
+ title:{bpm:76,lead:'box',bass:'soft',pad:1,arp:1,chords:['C','Am','F','G'],
+  mel:mel('E5 . G5 . E5 D5 C5 . | A4 . C5 . E5 . D5 . | F5 . E5 D5 C5 . A4 . | B4 . D5 . G4 . . .')},
+ explore:{bpm:100,lead:'pluck',bass:'walk',pad:1,arp:0,drums:'k...h.h.k...h.h.',chords:['G','Em','C','D','G','Em','C','D'],
+  mel:mel('B4 . D5 . G5 . F#5 E5 | D5 . B4 . G4 . A4 . | C5 . E5 . G5 . E5 C5 | D5 . . . F#5 . A5 . | B5 . A5 G5 F#5 . E5 . | D5 . E5 . G5 . B4 . | C5 . B4 A4 G4 . E4 . | F#4 . A4 . D5 . . .')},
+ fight:{bpm:132,lead:'square',bass:'drive',pad:0,arp:1,drums:'x.h.s.h.x.xhs.hh',chords:['Am','F','G','E'],
+  mel:mel('A4 . C5 . E5 . D5 C5 | A4 . F4 . C5 . A4 . | B4 . D5 . G5 . F5 D5 | E5 . D5 . B4 . G#4 .')},
+ boss:{bpm:140,lead:'square',bass:'saw',pad:1,arp:1,drums:'x..xs.h.x.hxs.hh',chords:['Dm','Bb','C','A'],
+  mel:mel('D5 . F5 . A5 . G5 F5 | F5 . D5 . Bb4 . D5 . | E5 . G5 . C6 . Bb5 G5 | A5 . . . C#5 . E5 .')},
+ finale:{bpm:112,lead:'pluck',bass:'walk',pad:1,arp:1,drums:'k.h.s.h.k.h.s.hh',chords:['C','F','G','C','Am','F','G','C'],
+  mel:mel('C5 . E5 . G5 . C6 . | A5 . . . F5 . A5 . | G5 . F5 E5 D5 . B4 . | C5 . . . G4 . C5 . | E5 . D5 C5 A4 . C5 . | F5 . E5 F5 A5 . . . | G5 . A5 B5 D6 . B5 . | C6 . . . . . . .')}};
+let A=null;
+function makeBus(ctx){
+ const master=ctx.createDynamicsCompressor();master.threshold.value=-14;master.ratio.value=4;master.connect(ctx.destination);
+ const out=ctx.createGain();out.gain.value=1.8;out.connect(master);
+ const vol=ctx.createGain();vol.connect(out);const music=ctx.createGain();music.connect(vol);
+ const sfx=ctx.createGain();sfx.gain.value=.9;sfx.connect(out);
+ const nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ return {ctx,music,vol,sfx,noise:nb}}
+function env(g,t,a,peak,dur){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,Math.max(t+a+.01,t+dur))}
+function tone(dest,type,f,t,dur,vol,o={}){const c=A.ctx,os=c.createOscillator(),g=c.createGain();os.type=type;os.frequency.setValueAtTime(f,t);
+ if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,t+(o.slide||dur));if(o.det)os.detune.value=o.det;
+ let n=os;if(o.lp){const fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.value=o.lp;os.connect(fl);n=fl}
+ n.connect(g);g.connect(dest);env(g,t,o.a||.005,vol,dur);os.start(t);os.stop(t+dur+.05)}
+function noise(dest,t,dur,vol,type='bandpass',f=2000,q=1,to){const c=A.ctx,s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();
+ s.buffer=A.noise;s.loop=true;fl.type=type;fl.frequency.setValueAtTime(f,t);if(to)fl.frequency.exponentialRampToValueAtTime(to,t+dur);fl.Q.value=q;
+ s.connect(fl);fl.connect(g);g.connect(dest);env(g,t,.003,vol,dur);s.start(t,Math.random()*.5);s.stop(t+dur+.05)}
+function kick(dest,t,v=.5){tone(dest,'sine',140,t,.22,v,{to:42,slide:.12})}
+/* --- music voices --- */
+const VOICE={
+ box:(m,t,d,v)=>{tone(A.music,'sine',hz(m),t,Math.min(d,1.1)+.5,v);tone(A.music,'sine',hz(m)*3,t,.18,v*.12)},
+ pluck:(m,t,d,v)=>tone(A.music,'triangle',hz(m),t,d*.9+.06,v*1.1,{lp:3200}),
+ square:(m,t,d,v)=>tone(A.music,'square',hz(m),t,d*.85+.04,v*.45,{lp:2200})};
+function playStep(T,s,t){
+ const sd=60/T.bpm/4,nb=T.chords.length,bar=Math.floor(s/16)%nb,st=s%16,ch=chordOf(T.chords[bar]),M=A.music;
+ if(T.pad&&st===0)ch.forEach(m=>{tone(M,'triangle',hz(m+12),t,sd*16,.028,{a:.35,det:-7,lp:1400});tone(M,'triangle',hz(m+12),t,sd*16,.028,{a:.35,det:7,lp:1400})});
+ if(T.arp&&st%2===0){const m=[ch[0],ch[1],ch[2],ch[1]][(st/2)%4]+24;tone(M,'sine',hz(m),t,sd*2.5,T.lead==='box'?.035:.025)}
+ const r=ch[0]-12;
+ if(T.bass==='soft'&&(st===0||st===8))tone(M,'sine',hz(r),t,sd*7,.16);
+ if(T.bass==='walk'&&st%4===0)tone(M,'triangle',hz([r,r+7,r+12,r+7][st/4]),t,sd*3.5,.14,{lp:900});
+ if(T.bass==='drive'&&st%2===0)tone(M,'triangle',hz(st%4?r+12:r),t,sd*1.4,.15,{lp:1200});
+ if(T.bass==='saw'&&st%2===0)tone(M,'sawtooth',hz(st%8===6?r+12:r),t,sd*1.6,.09,{lp:520});
+ if(st%2===0){const n=T.mel[bar*8+st/2];if(n)VOICE[T.lead](n.m,t,n.l*sd*2,.12)}
+ const dc=T.drums&&T.drums[st];
+ if(dc==='k'||dc==='x')kick(M,t,T.bpm>120?.42:.3);
+ if(dc==='s')noise(M,t,.12,.13,'bandpass',1800,.8);
+ if(dc==='h'||dc==='x')noise(M,t,.035,T.bpm>120?.05:.035,'highpass',7000)}
+const seq={track:null,step:0,next:0,timer:null};
+function startSeq(){if(seq.timer||!A||!S.music||!seq.track)return;seq.next=A.ctx.currentTime+.08;seq.timer=setInterval(tick,25)}
+function stopSeq(){clearInterval(seq.timer);seq.timer=null}
+function tick(){const T=TRACKS[seq.track];if(!T||A.ctx.state!=='running')return;const sd=60/T.bpm/4,len=T.chords.length*16;
+ if(seq.next<A.ctx.currentTime-.2)seq.next=A.ctx.currentTime+.05;
+ while(seq.next<A.ctx.currentTime+.12){try{playStep(T,seq.step,seq.next)}catch(e){}seq.next+=sd;seq.step=(seq.step+1)%len}}
+function music(name){
+ if(seq.track===name)return;const prev=seq.track;seq.track=name;
+ if(!A)return;const g=A.music.gain,t=A.ctx.currentTime;
+ if(!prev||!seq.timer){seq.step=0;g.cancelScheduledValues(t);g.setValueAtTime(1,t);startSeq();return}
+ g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(.0001,t+.45);
+ clearTimeout(seq.fade);seq.fade=setTimeout(()=>{if(!A)return;const n=A.ctx.currentTime;seq.step=0;seq.next=n+.05;g.cancelScheduledValues(n);g.setValueAtTime(.0001,n);g.linearRampToValueAtTime(1,n+.6)},480)}
+function musicVol(){if(!A)return;const t=A.ctx.currentTime,v=S.music?(veilOn()?MUSIC_LVL*.45:MUSIC_LVL):0;A.vol.gain.cancelScheduledValues(t);A.vol.gain.setTargetAtTime(v,t,.12)}
+function moodFor(id){if(id==='end')return 'finale';const s=SCENES[id];if(!s)return 'title';if(id==='oven')return 'boss';if(s.fight)return 'fight';return id==='hole'?'title':'explore'}
+function audioOn(){
+ if(A){if(A.ctx.state==='suspended'&&!document.hidden)A.ctx.resume();return}
+ try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;A=makeBus(new C());A.vol.gain.value=0;A.ctx.resume();musicVol();startSeq()}catch(e){A=null}}
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,audioOn,{capture:true}));
+document.addEventListener('visibilitychange',()=>{if(!A)return;document.hidden?A.ctx.suspend():A.ctx.resume()});
+/* --- sound effects --- */
+const N=s=>hz(midi(s));
+const SFX={
+ tap:t=>tone(A.sfx,'sine',880,t,.08,.26),
+ start:t=>['C5','E5','G5','C6'].forEach((n,i)=>tone(A.sfx,'triangle',N(n),t+i*.08,.3,.16)),
+ open:t=>{tone(A.sfx,'sine',320,t,.2,.24,{to:640});noise(A.sfx,t,.15,.14,'bandpass',900,1,2400)},
+ rattle:t=>{noise(A.sfx,t,.04,.55,'bandpass',1500+Math.random()*2500,2);tone(A.sfx,'square',400+Math.random()*500,t,.025,.06,{lp:2500})},
+ land:t=>{kick(A.sfx,t,.6);noise(A.sfx,t,.06,.15,'lowpass',1200)},
+ success:t=>['C5','E5','G5','C6'].forEach((n,i)=>{tone(A.sfx,'triangle',N(n),t+i*.07,.35,.17);tone(A.sfx,'sine',N(n)*2,t+i*.07,.2,.04)}),
+ crit:t=>{['C5','E5','G5','C6','E6','G6'].forEach((n,i)=>tone(A.sfx,'triangle',N(n),t+i*.06,.4,.16));[0,1,2,3,4,5,6,7].forEach(i=>tone(A.sfx,'sine',2000+Math.random()*3000,t+.35+i*.05,.12,.04))},
+ fail:t=>{tone(A.sfx,'sawtooth',N('G4'),t,.28,.12,{to:N('F#4'),lp:900});tone(A.sfx,'sawtooth',N('F4'),t+.3,.5,.12,{to:N('D4'),slide:.5,lp:800})},
+ item:t=>{['E6','G6','B6','E7'].forEach((n,i)=>tone(A.sfx,'sine',N(n),t+i*.06,.35,.1));tone(A.sfx,'triangle',N('E5'),t,.6,.08)},
+ eat:t=>{[0,.1,.2].forEach(d=>noise(A.sfx,t+d,.06,.25,'bandpass',2600+Math.random()*800,2));tone(A.sfx,'sine',420,t+.32,.18,.15,{to:200});tone(A.sfx,'triangle',N('A5'),t+.5,.25,.1);tone(A.sfx,'triangle',N('E6'),t+.58,.3,.1)},
+ sneeze:t=>{tone(A.sfx,'triangle',280,t,.35,.1,{to:520,a:.08});noise(A.sfx,t+.4,.28,.4,'bandpass',1300,.7,600)},
+ lucky:t=>{tone(A.sfx,'sine',400,t,.5,.2,{to:1600});['B5','E6','G#6'].forEach((n,i)=>tone(A.sfx,'sine',N(n),t+.3+i*.08,.4,.08))},
+ hurt:t=>{kick(A.sfx,t,.5);tone(A.sfx,'square',220,t,.25,.06,{to:110,lp:900})},
+ hit:t=>{noise(A.sfx,t,.15,.38,'highpass',800,1,5000);tone(A.sfx,'sine',1100,t+.08,.14,.16,{to:1900})},
+ ko:t=>{tone(A.sfx,'triangle',700,t,.9,.14,{to:90});kick(A.sfx,t+.85,.4);tone(A.sfx,'sine',N('E6'),t+1,.15,.06);tone(A.sfx,'sine',N('C6'),t+1.12,.15,.06)},
+ page:t=>noise(A.sfx,t,.3,.32,'bandpass',700,.7,3200),
+ victory:t=>[['G4',0],['C5',.12],['E5',.24],['G5',.36],['E5',.6],['G5',.72]].forEach(([n,d],i)=>tone(A.sfx,'square',N(n),t+d,i>4?.6:.18,.13,{lp:2600})),
+ fanfare:t=>[['C5',0],['E5',.1],['G5',.2],['C6',.3],['G5',.5],['C6',.6],['E6',.75]].forEach(([n,d],i)=>tone(A.sfx,'triangle',N(n),t+d,i>5?.9:.25,.15))};
+function sfx(name){if(!S.sfx)return;audioOn();if(!A||A.ctx.state==='closed')return;try{SFX[name](A.ctx.currentTime+.01)}catch(e){}}
+function audioUI(){[['#mus','Music',S.music],['#snd','Sounds',S.sfx]].forEach(([q,l,on])=>{const b=$(q);b.textContent=`${l}: ${on?'on':'off'}`;b.setAttribute('aria-pressed',on)});
+ try{localStorage.setItem('pip-audio',JSON.stringify({music:S.music,sfx:S.sfx}))}catch(e){}}
+window.PipAudio={makeBus,setBus:b=>{A=b},playStep,TRACKS,SFX};
 
 /* ---------- inventory ---------- */
 const has=id=>(S.inv[id]||0)>0;
@@ -288,7 +385,7 @@ function give(id,n=1){S.inv[id]=(S.inv[id]||0)+n;if(!S.found.includes(id))S.foun
 function take(id){if(has(id)){S.inv[id]--;if(!S.inv[id])delete S.inv[id];if(S.sel===id&&!has(id))S.sel=null}}
 function toast(id){toastQ.push(id);clearTimeout(toastT);const t=$('#toast');
  t.innerHTML=`<b>New in your bag!</b><span>${[...new Set(toastQ)].map(i=>`<em>${iconSvg(i)}${ITEMS[i].name}</em>`).join('')}</span>`;
- t.classList.remove('on');void t.offsetWidth;t.classList.add('on');tune([784,988,1175]);
+ t.classList.remove('on');void t.offsetWidth;t.classList.add('on');sfx('item');
  toastT=setTimeout(()=>{t.classList.remove('on');toastQ=[]},2800)}
 function canUse(id){const it=ITEMS[id],f=SCENES[S.scene]?.fight;
  if(it.heal)return S.hp<S.max?'':'Your hearts are already full.';
@@ -298,8 +395,8 @@ function canUse(id){const it=ITEMS[id],f=SCENES[S.scene]?.fight;
  return 'This works by itself. No need to use it.'}
 function useItem(id){
  if(veilOn()||!has(id)||canUse(id))return;const it=ITEMS[id];take(id);
- if(it.heal){S.hp=Math.min(S.max,S.hp+it.heal);S.log={t:'win',m:`Crunch! You eat the ${it.name}. +${it.heal} heart${it.heal>1?'s':''}.`};tune([660,880]);save();return render()}
- if(id==='pepper'){S.spent.push('pepper');S.foe--;tune([900,500,300],'square');const m=`You fling the Pepper Pouch. ${SCENES[S.scene].fight.name} sneezes so hard they lose a round!`;
+ if(it.heal){S.hp=Math.min(S.max,S.hp+it.heal);S.log={t:'win',m:`Crunch! You eat the ${it.name}. +${it.heal} heart${it.heal>1?'s':''}.`};sfx('eat');save();return render()}
+ if(id==='pepper'){S.spent.push('pepper');S.foe--;sfx('sneeze');const m=`You fling the Pepper Pouch. ${SCENES[S.scene].fight.name} sneezes so hard they lose a round!`;
   if(S.foe<=0)return winFight(m);S.log={t:'win',m:`${m} ${S.foe} left to go!`};save();render();shakeFoe()}}
 function stats(){const b={...CLASSES[S.cls].stats};for(const id in S.inv){const bo=ITEMS[id].bonus;if(bo)for(const k in bo)b[k]+=bo[k]}return b}
 function gearFor(stat){return Object.keys(S.inv).filter(id=>ITEMS[id].bonus?.[stat])}
@@ -401,7 +498,7 @@ function wipe(){try{localStorage.removeItem('pip-save')}catch(e){}}
 
 /* ---------- screens ---------- */
 function titleScreen(){
- const sv=load();
+ music('title');const sv=load();
  app.innerHTML=`<div class="stage"><svg viewBox="0 0 600 300" role="img" aria-label="Pip at the mousehole">${ART.hole()}${hero('knight',110,262,1,false)}${hero('wizard',230,262,.8,false)}</svg><span class="badge">${ORDER.length} chapters · about 15 minutes</span></div>
  ${sv&&sv.scene!=='end'?`<div class="resume"><span>You have an adventure in progress: <b>${CLASSES[sv.cls].name}</b>, ${SCENES[sv.scene].place}.</span><button class="big" id="resume">Continue adventure</button></div>`:''}
  <div class="how">
@@ -412,13 +509,13 @@ function titleScreen(){
  <div class="heroes">${Object.entries(CLASSES).map(([k,c])=>`<button class="hero" data-cls="${k}" style="--c:${STATS[c.best].c}">
   <svg viewBox="0 0 220 150" aria-hidden="true"><circle cx="110" cy="60" r="90" fill="${STATS[c.best].hex}" opacity=".25"/><rect y="130" width="220" height="20" fill="#2a1410"/>${hero(k,96,136,1,false)}</svg>
   <h3>${c.name}</h3><p>${c.blurb}</p><span class="chip" style="--c:${STATS[c.best].c};background:var(--c)">${STATS[c.best].name} +4</span></button>`).join('')}</div>`;
- if(sv&&sv.scene!=='end')$('#resume').onclick=()=>{Object.assign(S,fresh(),sv);tune([523,659,784]);render();window.scrollTo({top:0,behavior:'smooth'});focusTitle();
+ if(sv&&sv.scene!=='end')$('#resume').onclick=()=>{Object.assign(S,fresh(),sv);sfx('start');render();window.scrollTo({top:0,behavior:'smooth'});focusTitle();
   const pc=S.pend&&SCENES[S.scene]?.choices[S.pend.ci];if(pc&&!pc.auto){openDice(pc,S.pend.ci);showResult(S.pend.r,false)}else S.pend=null};
  app.querySelectorAll('.hero').forEach(b=>b.onclick=()=>{Object.assign(S,fresh(),{cls:b.dataset.cls});
   S.log={t:'info',m:`You are ${CLASSES[S.cls].name}! Your best skill is ${STATS[CLASSES[S.cls].best].name}, so choices with that colour are easiest for you. Grandma packed your bag: 2 Sugar Crumbs and a Lucky Button.`};
-  tune([523,659,784]);go('hole')});
+  sfx('start');go('hole')});
 }
-function go(id){S.scene=id;S.spent=[];S.sel=null;if(SCENES[id]?.fight)S.foe=SCENES[id].fight.hp;save();render();window.scrollTo({top:0,behavior:'smooth'});focusTitle()}
+function go(id){if(id!=='end')sfx('page');S.scene=id;S.spent=[];S.sel=null;if(SCENES[id]?.fight)S.foe=SCENES[id].fight.hp;save();render();window.scrollTo({top:0,behavior:'smooth'});focusTitle()}
 function bagHtml(){
  const ids=Object.keys(S.inv),slots=Math.max(8,ids.length);
  const sel=S.sel&&has(S.sel)?S.sel:null,why=sel?canUse(sel):'';
@@ -428,6 +525,7 @@ function bagHtml(){
    ${why?`<p class="tip">${why}</p>`:`<button class="use" id="use">Use ${ITEMS[sel].name}</button>`}</div></div>`:`<p class="tip" style="margin:10px 0 0">Tap an item to see what it does.</p>`}</div>`}
 function render(){
  if(S.scene==='end')return endScreen();
+ music(moodFor(S.scene));
  const sc=SCENES[S.scene],f=sc.fight,st=stats();
  app.innerHTML=`<div class="game"><section>
   <div class="stage">${scene(S.scene)}<span class="badge">${sc.place}</span>
@@ -451,14 +549,14 @@ function render(){
   </aside></div>`;
  pops.clear();
  app.querySelectorAll('.ch[data-i]').forEach(b=>b.onclick=()=>openDice(sc.choices[b.dataset.i],+b.dataset.i));
- app.querySelectorAll('.slot[data-id]').forEach(b=>b.onclick=()=>{if(veilOn())return;const id=b.dataset.id;S.sel=S.sel===id?null:id;beep(520,.06);render();const n=app.querySelector(`.slot[data-id="${id}"]`);n&&n.focus()});
+ app.querySelectorAll('.slot[data-id]').forEach(b=>b.onclick=()=>{if(veilOn())return;const id=b.dataset.id;S.sel=S.sel===id?null:id;sfx('tap');render();const n=app.querySelector(`.slot[data-id="${id}"]`);n&&n.focus()});
  const u=$('#use');if(u)u.onclick=()=>{const id=S.sel;useItem(id);if(S.scene!=='end'){const n=app.querySelector(`.slot[data-id="${id}"]`)||app.querySelector('.bag h3');n&&(n.tabIndex=n.tabIndex<0?-1:n.tabIndex,n.focus({preventScroll:true}))}};
 }
 
 /* ---------- dice ---------- */
 let cur=null,curI=-1,rolling=false,result=null;
 const veilOn=()=>$('#veil').classList.contains('on');
-function modal(on){$('#veil').classList.toggle('on',on);$('.wrap').inert=on}
+function modal(on){$('#veil').classList.toggle('on',on);$('.wrap').inert=on;musicVol()}
 function showPost(){$('#dPre').classList.add('hide');$('#dPost').classList.remove('hide');$('#contBtn').focus()}
 function openDice(c,i){
  if(veilOn()||rolling)return;
@@ -468,12 +566,12 @@ function openDice(c,i){
   const it=ITEMS[c.req];$('#dlg').style.setProperty('--c','var(--ok)');$('#dieFace').setAttribute('fill','#2f9e6e');
   $('#dT').textContent=`Using your ${it.name}`;$('#dNeed').textContent='Items like this always work. No roll needed!';$('#dieNum').textContent='★';
   result={ok:true,auto:true};$('#dSum').textContent='';const v=$('#dVer');v.textContent='Sure thing!';v.style.color='var(--ok-t)';
-  $('#dOut').textContent=c.win;showPost();tune([523,659,784]);burst(26);return}
+  $('#dOut').textContent=c.win;showPost();sfx('success');burst(26);return}
  const st=STATS[c.stat],o=odds(c),b=stats()[c.stat];
  $('#dlg').style.setProperty('--c',st.c);$('#dieFace').setAttribute('fill',st.hex);
  $('#dT').textContent=`${st.name} check`;
  $('#dNeed').textContent=`Roll ${c.dc} or higher in total. Your ${st.name} bonus is +${b}, so the die needs ${o.n}+.`;
- $('#dieNum').textContent='?';$('#rollBtn').focus();beep(330);
+ $('#dieNum').textContent='?';$('#rollBtn').focus();sfx('open');
 }
 function showResult(r,fresh){
  const b=stats()[cur.stat],tot=r+b,ok=tot>=cur.dc,die=$('#die');
@@ -485,27 +583,27 @@ function showResult(r,fresh){
  $('#dOut').textContent=(ok?cur.win:cur.lose)+(r===20?' Lucky roll: you find a bonus Sugar Crumb!':'');
  $('#luckBtn').classList.toggle('hide',ok||!has('button'));
  showPost();
- ok?(tune(r===20?[523,659,784,1047]:[523,784]),burst(r===20?40:22)):tune([300,220],'sawtooth');
+ sfx('land');ok?(sfx(r===20?'crit':'success'),burst(r===20?40:22)):sfx('fail');
 }
 function roll(){
  if(rolling||result||!cur)return;rolling=true;const die=$('#die'),num=$('#dieNum');
  die.classList.remove('land','spin');void die.offsetWidth;die.classList.add('spin');
- let k=0;const t=setInterval(()=>{num.textContent=1+Math.floor(Math.random()*20);beep(200+Math.random()*400,.04,'square',.03);if(++k>13)clearInterval(t)},60);
+ let k=0;const t=setInterval(()=>{num.textContent=1+Math.floor(Math.random()*20);sfx('rattle');if(++k>13)clearInterval(t)},60);
  setTimeout(()=>{clearInterval(t);rolling=false;showResult(1+Math.floor(Math.random()*20),true)},900);
 }
 function luck(){
  if(!result||result.ok||!has('button'))return;take('button');result=null;S.pend=null;save();
  $('#dieNum').textContent='?';$('#luckBtn').classList.add('hide');$('#dPost').classList.add('hide');$('#dPre').classList.remove('hide');
- $('#dNeed').textContent='You rub the Lucky Button... the die gets another chance!';$('#rollBtn').focus();tune([988,1319]);
+ $('#dNeed').textContent='You rub the Lucky Button... the die gets another chance!';$('#rollBtn').focus();sfx('lucky');
 }
 function burst(n){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const d=$('#dlg');for(let i=0;i<n;i++){const s=document.createElement('i');s.className='spark';
  s.style.cssText=`left:50%;top:40%;background:${['#e0452b','#3f63d8','#ffd84a','#2f9e6e','#ff7eb6'][i%5]};--x:${(Math.random()-.5)*420}px;--y:${(Math.random()-.6)*340}px`;d.appendChild(s);setTimeout(()=>s.remove(),1000)}}
-function shakeFoe(){const f=document.querySelector('#foe');if(f){f.classList.remove('hit');void f.getBBox;f.classList.add('hit')}}
-function winFight(msg){const sc=SCENES[S.scene];S.log={t:'win',m:`${msg} ${sc.done}`};if(sc.reward)for(const id in sc.reward)give(id,sc.reward[id]);go(sc.next)}
+function shakeFoe(){sfx('hit');const f=document.querySelector('#foe');if(f){f.classList.remove('hit');void f.getBBox;f.classList.add('hit')}}
+function winFight(msg){sfx('victory');const sc=SCENES[S.scene];S.log={t:'win',m:`${msg} ${sc.done}`};if(sc.reward)for(const id in sc.reward)give(id,sc.reward[id]);go(sc.next)}
 function knockout(msg){
  const sc=SCENES[S.scene],back=[...new Set(S.spent)].map(i=>ITEMS[i].name);
  S.spent.forEach(id=>{S.inv[id]=(S.inv[id]||0)+1;if(id==='spoon')S.gave=false});S.spent=[];
- S.hp=3;if(sc.fight)S.foe=sc.fight.hp;
+ S.hp=3;if(sc.fight)S.foe=sc.fight.hp;sfx('ko');
  S.log={t:'info',m:`${msg} Oof, you're out of hearts! You tumble all the way home, and Grandma Mouse patches you up with 3 fresh hearts. Let's try that again!${back.length?` Your ${back.join(' and ')} ${back.length>1?'are':'is'} back in your bag.`:''}`};
  save();render();focusTitle()}
 function focusTitle(){const t=$('#sceneTitle');t&&t.focus({preventScroll:true})}
@@ -518,6 +616,7 @@ function cont(){
  if(!ok)S.hp-=sc.hurt;
  const msg=ok?c.win:c.lose;
  if(S.hp<=0)return knockout(msg);
+ if(!ok&&sc.hurt)sfx('hurt');
  if(sc.fight){
   if(ok)S.foe-=crit?2:(c.dmg||1);
   if(S.foe<=0)return winFight(msg);
@@ -527,7 +626,7 @@ function cont(){
  S.log={t:ok?'win':'lose',m:msg};go(sc.next);
 }
 function endScreen(){
- const stars=S.hp>=4?3:S.hp>=2?2:1;tune([523,659,784,1047,1319]);wipe();
+ const stars=S.hp>=4?3:S.hp>=2?2:1;sfx('fanfare');music('finale');wipe();
  const total=Object.keys(ITEMS).length,got=S.found.filter(i=>ITEMS[i]).length;
  app.innerHTML=`<div class="stage"><svg viewBox="0 0 600 300" role="img" aria-label="Pip brings home the Golden Crumb">${ART.end()}${hero(S.cls,160,262)}</svg><span class="badge">The end</span></div>
  <div class="story">${S.log?`<div class="log win">${S.log.m}</div>`:''}
@@ -548,7 +647,9 @@ function endScreen(){
 $('#rollBtn').onclick=roll;$('#contBtn').onclick=cont;$('#luckBtn').onclick=luck;
 document.addEventListener('keydown',e=>{if(!$('#veil').classList.contains('on'))return;
  if((e.key===' '||e.key==='Enter')&&!$('#dPre').classList.contains('hide')&&document.activeElement!==$('#rollBtn')){e.preventDefault();roll()}});
-$('#snd').onclick=e=>{S.sound=!S.sound;e.target.textContent='Sound: '+(S.sound?'on':'off');e.target.setAttribute('aria-pressed',S.sound)};
+$('#mus').onclick=()=>{S.music=!S.music;audioOn();if(S.music)startSeq();else stopSeq();musicVol();audioUI()};
+$('#snd').onclick=()=>{S.sfx=!S.sfx;audioUI();sfx('tap')};
+audioUI();
 titleScreen();
 }
 </script>
