@@ -761,9 +761,11 @@ const freeTile=(a,x,y)=>x>=0&&y>=0&&x<AG.w&&y<AG.h&&!a.ob.some(o=>o[0]===x&&o[1]
 function reach(a,from,max,isFree){const key=p=>p[0]+','+p[1],prev={[key(from)]:null},q=[[from,0]],out=[];
  while(q.length){const [p,d]=q.shift();if(d>=max)continue;for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const n=[p[0]+dx,p[1]+dy],k=key(n);if((dx||dy)&&!(k in prev)&&isFree(n[0],n[1])){prev[k]=p;out.push(n);q.push([n,d+1])}}}
  return {tiles:out,path:t=>{const r=[];let c=t;while(c){r.unshift(c);c=prev[key(c)]}return r.slice(1)}}}
-function newArena(){const a={pip:[1,2],foe:[7,2],ob:[],glim:null,moved:false},cells=[];
- for(let x=3;x<=5;x++)for(let y=0;y<AG.h;y++)if(y!==2||x===4)cells.push([x,y]);
+/* Pip starts 4 tiles from the foe: one 3-square move can always reach a tile beside it (Brave +1), or Pip can stay put for Clever +1 */
+function newArena(){let a;for(let tries=0;tries<50;tries++){a={pip:[3,2],foe:[7,2],ob:[],glim:null,moved:false};const cells=[];
+ for(let x=4;x<=6;x++)for(let y=0;y<AG.h;y++)if(y!==2)cells.push([x,y]);
  for(let k=0;k<3;k++){const c=cells.splice(Math.floor(Math.random()*cells.length),1)[0];a.ob.push([c[0],c[1],k])}
+ if(reach(a,a.pip,3,(x,y)=>freeTile(a,x,y)).tiles.some(t=>cheb(t,a.foe)<=1))break}
  spawnGlim(a);return a}
 function spawnGlim(a){const f=[];for(let x=2;x<=6;x++)for(let y=0;y<AG.h;y++)if(freeTile(a,x,y))f.push([x,y]);a.glim=f.length?f[Math.floor(Math.random()*f.length)]:null}
 /* stand next to the foe for a +1 on Brave moves, or keep 3+ tiles away for a +1 on Clever ones */
