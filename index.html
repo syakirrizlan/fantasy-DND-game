@@ -631,7 +631,8 @@ function useItem(id){
 const ABTYPE=()=>{const t=CLASSES[S.cls].ab;return t==='strike'&&!(SCENES[S.scene]?.fight&&S.foe>0)?'boost':t};
 function abState(){const c=CLASSES[S.cls],t=ABTYPE();
  if(c.ab==='ward'&&S.ward)return {on:1,msg:'Shield up! Your next failed roll costs no heart.'};
- if(S.boost)return {on:1,msg:`+${S.boost} is ready for your next roll!`};
+ /* a pending boost (like the golden tile) never locks the power: they stack */
+ if(S.boost&&S.ab<=0&&ABTYPE()==='boost')return {on:1,msg:`+${S.boost} is ready for your next roll!`};
  if(S.ab<=0)return {msg:`Used. It recharges ${isRush()?'before the next boss':'at the next stop'}.`};
  if(t==='reroll')return {msg:'Works by itself: a "roll again" button appears after a failed roll.'};
  if(t==='heal'&&S.hp>=S.max)return {msg:'Your hearts are already full.'};
@@ -639,7 +640,7 @@ function abState(){const c=CLASSES[S.cls],t=ABTYPE();
 function useAbility(){
  if(veilOn()||sheetOn()||!abState().ready)return;const c=CLASSES[S.cls],t=ABTYPE();S.ab--;sfx('lucky');
  if(t==='ward'){S.ward=true;S.log={t:'info',m:`${c.abName}! Your next failed roll won't cost a heart.`}}
- if(t==='boost'){S.boost=3;S.boostWhy=null;S.log={t:'info',m:`${c.abName}! +3 to your next roll.`}}
+ if(t==='boost'){const had=S.boost;S.boost+=3;S.boostWhy=had?`${S.boostWhy||'your earlier boost'} and ${c.abName}`:null;S.log={t:'info',m:had?`${c.abName}! +3 more, stacked with your +${had}: your next roll gets +${S.boost} in total!`:`${c.abName}! +3 to your next roll.`}}
  if(t==='heal'){const g=Math.min(2,S.max-S.hp);S.hp+=g;S.log={t:'win',m:`${c.abName}! You get back ${g} heart${g>1?'s':''}.`}}
  if(t==='strike'){S.foe--;const m=`${c.abName}! ${SCENES[S.scene].fight.name} loses a round.`;if(S.foe<=0)return winFight(m);S.log={t:'win',m:`${m} ${S.foe} left to go!`};save();render();shakeFoe();return}
  save();render();const b=$('#abil');b&&b.focus({preventScroll:true})}
@@ -801,14 +802,16 @@ function arenaHtml(){const a=S.arena,f=SCENES[S.scene].fight,[px,py]=tPct(...a.p
   <div class="tk ally" id="pipTok" style="left:${px}%;top:${py}%">${portrait(S.cls)}</div>
   <div class="tk enemy" id="foeTok" style="left:${fx}%;top:${fy}%"><div id="foe">${foeToken()}</div></div></div>`}
 /* foe repositions after each round: half the time it closes in on Pip, otherwise it slips somewhere new */
-function moveFoe(){const a=S.arena,r=reach(a,a.foe,2,(x,y)=>freeTile(a,x,y)).tiles;if(!r.length)return;
+function moveFoe(){const a=S.arena,r=reach(a,a.foe,2,(x,y)=>freeTile(a,x,y)&&!(a.glim&&a.glim[0]===x&&a.glim[1]===y)).tiles;if(!r.length)return;
  const t=Math.random()<.5?r.reduce((b,p)=>cheb(p,a.pip)<cheb(b,a.pip)?p:b,r[0]):r[Math.floor(Math.random()*r.length)];a.foe=t}
 let arenaBusy=false;
 function stepPip(x,y){const a=S.arena;if(arenaBusy||veilOn()||!a||a.moved||S.foe<=0)return;const R=reach(a,a.pip,3,(i,j)=>freeTile(a,i,j)),path=R.path([x,y]);if(!path.length)return;
- const tok=$('#pipTok'),done=()=>{arenaBusy=false;a.pip=[x,y];a.moved=true;let m=`You move to a new tile.`;
-  if(a.glim&&a.glim[0]===x&&a.glim[1]===y){a.glim=null;S.boost+=2;S.boostWhy='the golden tile';sfx('lucky');m='You step onto the golden tile and feel lucky: +2 to your next roll!'}
+ /* the move counts straight away; the walk is only the picture, so anything that redraws mid-walk keeps it */
+ const tok=$('#pipTok');a.pip=[x,y];a.moved=true;let m=`You move to a new tile.`;
+  if(a.glim&&a.glim[0]===x&&a.glim[1]===y){a.glim=null;const had=S.boost;S.boost+=2;S.boostWhy=had?`${S.boostWhy||CLASSES[S.cls].abName} and the golden tile`:'the golden tile';sfx('lucky');m=had?`You step onto the golden tile: +2 more, stacked with your +${had}. Your next roll gets +${S.boost} in total!`:'You step onto the golden tile and feel lucky: +2 to your next roll!'}
   const d=cheb(a.pip,a.foe),f=SCENES[S.scene].fight.name;m+=d<=1?` You're right next to ${f}: Brave moves get +1.`:d>=3?' From here, Clever moves get +1.':'';
-  S.log={t:'info',m};save();render();const b=app.querySelector('.ch[data-k="1"]');b&&b.focus({preventScroll:true})};
+  S.log={t:'info',m};save();
+ const done=()=>{arenaBusy=false;render();const b=app.querySelector('.ch[data-k="1"]');b&&b.focus({preventScroll:true})};
  if(!tok||matchMedia('(prefers-reduced-motion: reduce)').matches)return done();
  arenaBusy=true;app.querySelectorAll('.mv').forEach(b=>b.remove());let k=0;const step=()=>{if(!document.contains(tok)){arenaBusy=false;return}if(k>=path.length)return done();const [l,t]=tPct(...path[k++]);tok.style.left=l+'%';tok.style.top=t+'%';sfx('step');setTimeout(step,200)};step()}
 function wireArena(){app.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const [x,y]=b.dataset.mv.split(',').map(Number);stepPip(x,y)})}
@@ -922,7 +925,7 @@ function titleScreen(){
 function go(id){sfx('page');S.scene=id;S.spent=[];S.sel=null;S.ab=1;S.boost=0;S.boostWhy=null;S.ward=false;S.arena=SCENES[id]?.fight?newArena():null;if(SCENES[id]?.fight)S.foe=SCENES[id].fight.hp;save();render();window.scrollTo({top:0,behavior:'smooth'});focusTitle()}
 function abHtml(){const c=CLASSES[S.cls],st=abState();
  return `<div class="ability${st.on?' on':''}"><b>${c.abName}</b> <span class="uses">${S.ab>0?`1 use ${isRush()?'this fight':'at this stop'}`:'recharging'}</span><p>${c.abDesc}</p>
-  ${st.ready?`<button class="use" id="abil" style="background:var(--clever)">Use ${c.abName}</button>`:`<p class="tip">${st.msg}</p>`}</div>`}
+  ${st.ready?`${S.boost&&ABTYPE()==='boost'?`<p class="tip">Stacks with the +${S.boost} you already have!</p>`:''}<button class="use" id="abil" style="background:var(--clever)">Use ${c.abName}</button>`:`<p class="tip">${st.msg}</p>`}</div>`}
 function portrait(cls,big){return `<svg class="${big?'pbig':'por'}" viewBox="-40 -150 130 130" aria-hidden="true"><defs><radialGradient id="pg-${cls}" cx="50%" cy="40%"><stop offset="0" stop-color="${STATS[CLASSES[cls].best].hex}" stop-opacity=".6"/><stop offset="1" stop-color="#120c09"/></radialGradient></defs><rect x="-40" y="-150" width="130" height="130" fill="url(#pg-${cls})"/>${hero(cls,0,0,1,false)}</svg>`}
 const fmtTime=s=>{if(s<60)return 'under a minute';const m=Math.round(s/60);return m<60?`${m} min`:`${Math.floor(m/60)} h ${m%60} min`};
 function bagHtml(){
@@ -1240,7 +1243,7 @@ function openDice(c,i){
 function showResult(r,fresh,bonus){
  const b=bonus??rollBonus(cur),tot=r+b,ok=tot>=cur.dc,die=$('#die');
  result={r,ok,crit:r===20};
- if(fresh){S.rolls++;if(r===20)S.crits++;S.boost=0;S.boostWhy=null;S.pend={ci:curI,r,b};save()}
+ if(fresh){S.rolls++;if(r===20)S.crits++;S.pend={ci:curI,r,b,w:S.boost?S.boostWhy||CLASSES[S.cls].abName:null};S.boost=0;S.boostWhy=null;save()}
  $('#dieNum').textContent=r;die.classList.remove('spin');die.classList.add('land');dieState(ok?'won':'lost');
  $('#dSum').textContent=`${r} + ${b} = ${tot}  vs target ${cur.dc}`;
  const v=$('#dVer');v.textContent=r===20?'Critical success!':ok?'Success!':'Not this time...';v.style.color=ok?'var(--gold-hi)':'var(--brave-t)';v.style.animation='none';void v.offsetWidth;v.style.animation='';
@@ -1259,7 +1262,7 @@ function roll(){
 function luck(src){
  if(!result||result.ok)return;
  if(src==='ab'){if(CLASSES[S.cls].ab!=='reroll'||S.ab<=0)return;S.ab--}else{if(!has('button'))return;take('button')}
- const keep=S.pend&&S.pend.b;result=null;S.pend=null;if(keep!=null)S.boost=Math.max(0,keep-stats()[cur.stat]-posBonus(cur));save();
+ const keep=S.pend&&S.pend.b,kw=S.pend&&S.pend.w;result=null;S.pend=null;if(keep!=null){S.boost=Math.max(0,keep-stats()[cur.stat]-posBonus(cur));S.boostWhy=S.boost?kw||null:null}save();
  $('#dieNum').textContent='?';dieState();$('#luckBtn').classList.add('hide');$('#abBtn').classList.add('hide');$('#dPost').classList.add('hide');$('#dPre').classList.remove('hide');
  $('#dNeed').textContent=src==='ab'?`${CLASSES[S.cls].abName}! You wriggle free... roll again!`:'You rub the Lucky Button... the die gets another chance!';$('#rollBtn').focus();sfx('lucky');
 }
