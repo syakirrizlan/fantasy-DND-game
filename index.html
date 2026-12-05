@@ -757,6 +757,12 @@ const ARENA={sink:{a:'#2f5a73',b:'#2a5268',d:'#9fd3ff',name:'the soapy sink'},br
  spider:{a:'#4a3860',b:'#423254',d:'#ff9ec7',name:'the spice rack'},fridge:{a:'#7fa3bb',b:'#7499b1',d:'#e8f6ff',name:'the fridge shelf'},oven:{a:'#3a2a26',b:'#33241f',d:'#ff7a1a',name:'the oven floor'}};
 /* where each foe sits in its painted scene, so its token can show a close-up of that art */
 const FOEVIEW={sink:[445,165,130],bread:[462,205,128],toaster:[312,195,140],spider:[420,135,150],fridge:[432,195,140],oven:[430,160,140]};
+/* ---------- extra tile-fight foes: each entry brings its scene, its board theme, its token art (0-100 viewBox) and how it moves ---------- */
+const FOEART={};
+const FOEPACK=[
+/*FOEPACK*/
+];
+FOEPACK.forEach(f=>{SCENES[f.sid]={art:f.art,hurt:1,...f.scene};ARENA[f.art]=f.arena;FOEART[f.art]=f.token;FIGHTS.push(f.sid)});
 const arenaId=()=>SCENES[S.scene]?.art||S.scene;
 const freeTile=(a,x,y)=>x>=0&&y>=0&&x<AG.w&&y<AG.h&&!a.ob.some(o=>o[0]===x&&o[1]===y)&&!(a.foe[0]===x&&a.foe[1]===y)&&!(a.pip[0]===x&&a.pip[1]===y);
 function reach(a,from,max,isFree){const key=p=>p[0]+','+p[1],prev={[key(from)]:null},q=[[from,0]],out=[];
@@ -785,7 +791,9 @@ function arenaSvg(){const a=S.arena,id=arenaId(),th=ARENA[id]||ARENA.oven,{w,h,t
   if(id==='oven'&&v>.82)deco+=`<rect class="flick" x="${ox+x*t+4}" y="${oy+y*t+4}" width="${t-8}" height="${t-8}" rx="4" fill="#ff7a1a" opacity=".35"/>`;
   if(id==='sink'&&v>.84)deco+=`<ellipse cx="${ox+x*t+t/2}" cy="${oy+y*t+t/2}" rx="18" ry="9" fill="#9fd3ff" opacity=".3"/>`;
   if(id==='fridge'&&v>.85)deco+=`<path d="M${ox+x*t+27} ${oy+y*t+14}v26M${ox+x*t+14} ${oy+y*t+27}h26M${ox+x*t+18} ${oy+y*t+18}l18 18M${ox+x*t+36} ${oy+y*t+18}l-18 18" stroke="#fff" stroke-width="1.5" opacity=".6"/>`;
+  if(th.deco)deco+=th.deco(x,y,t,v,ox+x*t,oy+y*t);
   if((id==='bread'||id==='toaster')&&v>.8)deco+=`<g fill="${th.d}" opacity=".6"><circle cx="${ox+x*t+15}" cy="${oy+y*t+20}" r="2.5"/><circle cx="${ox+x*t+34}" cy="${oy+y*t+34}" r="2"/><circle cx="${ox+x*t+24}" cy="${oy+y*t+12}" r="1.6"/></g>`}
+ if(th.over)deco+=th.over(ox,oy,w*t,h*t,t);
  if(id==='spider')deco+=`<g stroke="#fff" stroke-opacity=".28" fill="none">${[1,2,3].map(k=>`<path d="M${ox} ${oy+k*30}Q${ox+k*22} ${oy+k*22} ${ox+k*30} ${oy}"/>`).join('')}<path d="M${ox} ${oy}l100 100M${ox} ${oy}l40 110M${ox} ${oy}l110 40"/></g>`;
  const ob=a.ob.map(([x,y,k])=>`<g transform="translate(${ox+x*t} ${oy+y*t}) scale(${t/54})">${PROP[k%3](0,0)}</g>`).join('');
  const gl=a.glim?`<g class="flick" transform="translate(${ox+a.glim[0]*t} ${oy+a.glim[1]*t}) scale(${t/54})"><rect x="3" y="3" width="48" height="48" rx="6" fill="#f3d993" opacity=".35" stroke="#f3d993" stroke-width="2"/><path d="M27 12l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#fff3c4"/></g>`:'';
@@ -794,7 +802,7 @@ function arenaSvg(){const a=S.arena,id=arenaId(),th=ARENA[id]||ARENA.oven,{w,h,t
   <rect width="600" height="300" fill="#0f0b08"/><rect width="600" height="300" fill="url(#aHatch)"/>
   <rect x="${ox-7}" y="${oy-7}" width="${w*t+14}" height="${h*t+14}" rx="4" fill="#2e231b" stroke="#000"/>${tiles}<rect x="${ox}" y="${oy}" width="${w*t}" height="${h*t}" fill="url(#aGrid)"/>${deco}${gl}${ob}
   <rect width="600" height="300" fill="url(#vig)"/></svg>`}
-function foeToken(){const id=arenaId(),[cx,cy,s]=FOEVIEW[id]||FOEVIEW.oven,art=ART[id]?ART[id]().replace(/id="foe"/g,''):'';
+function foeToken(){const id=arenaId();if(FOEART[id])return `<svg viewBox="0 0 100 100" aria-hidden="true">${FOEART[id]}</svg>`;const [cx,cy,s]=FOEVIEW[id]||FOEVIEW.oven,art=ART[id]?ART[id]().replace(/id="foe"/g,''):'';
  return `<svg viewBox="${cx-s/2} ${cy-s/2} ${s} ${s}" aria-hidden="true">${art}</svg>`}
 function arenaHtml(){const a=S.arena,f=SCENES[S.scene].fight,[px,py]=tPct(...a.pip),[fx,fy]=tPct(...a.foe),busy=a.moved||S.foe<=0;
  const moves=busy?'':reach(a,a.pip,3,(x,y)=>freeTile(a,x,y)).tiles.map(([x,y])=>`<button class="mv${a.glim&&a.glim[0]===x&&a.glim[1]===y?' gold':''}" data-mv="${x},${y}" style="left:${(AG.ox+x*AG.t)/6}%;top:${(AG.oy+y*AG.t)/3}%" aria-label="Move to column ${x+1}, row ${y+1}${a.glim&&a.glim[0]===x&&a.glim[1]===y?': golden tile, +2 to your next roll':''}${cheb([x,y],a.foe)<=1?`: next to ${f.name}`:''}"></button>`).join('');
@@ -802,8 +810,10 @@ function arenaHtml(){const a=S.arena,f=SCENES[S.scene].fight,[px,py]=tPct(...a.p
   <div class="tk ally" id="pipTok" style="left:${px}%;top:${py}%">${portrait(S.cls)}</div>
   <div class="tk enemy" id="foeTok" style="left:${fx}%;top:${fy}%"><div id="foe">${foeToken()}</div></div></div>`}
 /* foe repositions after each round: half the time it closes in on Pip, otherwise it slips somewhere new */
-function moveFoe(){const a=S.arena,r=reach(a,a.foe,2,(x,y)=>freeTile(a,x,y)&&!(a.glim&&a.glim[0]===x&&a.glim[1]===y)).tiles;if(!r.length)return;
- const t=Math.random()<.5?r.reduce((b,p)=>cheb(p,a.pip)<cheb(b,a.pip)?p:b,r[0]):r[Math.floor(Math.random()*r.length)];a.foe=t}
+/* move styles: default wanders (half the time it closes in); slow oozes 1 square toward Pip; charge always rushes next to Pip; shy hops far away */
+function moveFoe(){const a=S.arena,mv=SCENES[S.scene]?.fight?.move,r=reach(a,a.foe,mv==='slow'?1:mv==='shy'?3:2,(x,y)=>freeTile(a,x,y)&&!(a.glim&&a.glim[0]===x&&a.glim[1]===y)).tiles;if(!r.length)return;
+ const near=()=>r.reduce((b,p)=>cheb(p,a.pip)<cheb(b,a.pip)?p:b,r[0]),far=()=>{const m=Math.max(...r.map(p=>cheb(p,a.pip))),best=r.filter(p=>cheb(p,a.pip)===m);return best[Math.floor(Math.random()*best.length)]};
+ a.foe=mv==='slow'||mv==='charge'?near():mv==='shy'?far():Math.random()<.5?near():r[Math.floor(Math.random()*r.length)]}
 let arenaBusy=false;
 function stepPip(x,y){const a=S.arena;if(arenaBusy||veilOn()||!a||a.moved||S.foe<=0)return;const R=reach(a,a.pip,3,(i,j)=>freeTile(a,i,j)),path=R.path([x,y]);if(!path.length)return;
  /* the move counts straight away; the walk is only the picture, so anything that redraws mid-walk keeps it */
@@ -969,7 +979,7 @@ function render(){
   <div class="story">${logHtml()}
    <h2 tabindex="-1" id="sceneTitle">${sc.title}</h2>${tx.map(t=>`<p>${t}</p>`).join('')}
    ${sc.tip?`<p class="tip">${sc.tip}</p>`:''}
-   ${f?`<p class="tip tact"><b>Tactics (optional):</b> tap a glowing tile to move up to 3 squares, once per round. Next to ${f.name}: +1 Brave. 3+ squares away: +1 Clever. Golden tile: +2 to your next roll.</p>`:''}
+   ${f?`<p class="tip tact"><b>Tactics (optional):</b> tap a glowing tile to move up to 3 squares, once per round. Next to ${f.name}: +1 Brave. 3+ squares away: +1 Clever. Golden tile: +2 to your next roll.${f.how?` <b>Watch out:</b> ${f.how}`:''}</p>`:''}
    <div class="choices">${chs}</div>
   </div></section>
   ${sideHtml()}</div>`;
