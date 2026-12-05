@@ -186,12 +186,12 @@ footer{color:var(--soft);font-size:14px;text-align:center;margin-top:24px}
 const $=s=>document.querySelector(s), app=$('#app');
 const STATS={brave:{name:'Brave',c:'var(--brave)',t:'var(--brave-t)',hex:'#e0452b'},clever:{name:'Clever',c:'var(--clever)',t:'var(--clever-t)',hex:'#3f63d8'},charm:{name:'Charm',c:'var(--charm)',t:'var(--charm-t)',hex:'#d99400'}};
 const CLASSES={
- knight:{name:'Pip the Knight',role:'Fighter',blurb:'Thimble helmet and needle sword. Tough, bold and easy to play.',stats:{brave:4,clever:1,charm:1},best:'brave',fur:['#a8968a','#b6a497'],ab:'ward',abName:'Shield Wall',abDesc:'Raise your shield: the next failed roll costs no heart.',easy:1},
+ knight:{name:'Pip the Knight',role:'Fighter',blurb:'Thimble helmet and needle sword. Tough, bold and easy to play.',stats:{brave:4,clever:1,charm:1},best:'brave',fur:['#a8968a','#b6a497'],ab:'ward',abName:'Shield Wall',abDesc:'Raise your shield: your next failed roll this chapter costs no heart.',easy:1},
  wizard:{name:'Pip the Wizard',role:'Wizard',blurb:'Star hat and a glowing toothpick wand. A master of clever tricks.',stats:{brave:1,clever:4,charm:1},best:'clever',fur:['#9e9a94','#aeaaa4'],ab:'strike',abName:'Spark Bolt',abDesc:'In a fight, zap the foe to win a round instantly. Elsewhere, +3 to your next roll.'},
- bard:{name:'Pip the Bard',role:'Bard',blurb:'Feather beret and a walnut lute. Charms everyone in the room.',stats:{brave:1,clever:1,charm:4},best:'charm',fur:['#b09078','#bea08a'],ab:'boost',abName:'Rousing Tune',abDesc:'Play a song of courage: +3 to your next roll.'},
+ bard:{name:'Pip the Bard',role:'Bard',blurb:'Feather beret and a walnut lute. Charms everyone in the room.',stats:{brave:1,clever:1,charm:4},best:'charm',fur:['#b09078','#bea08a'],ab:'boost',abName:'Rousing Tune',abDesc:'Play a song of courage: +3 to your next roll this chapter.'},
  rogue:{name:'Pip the Rogue',role:'Rogue',blurb:'Hooded and quick, with a pin dagger. Never takes no for an answer.',stats:{brave:2,clever:3,charm:1},best:'clever',fur:['#7c7672','#8c8682'],ab:'reroll',abName:'Slippery Paws',abDesc:'After a failed roll, wriggle free and roll again.'},
  cleric:{name:'Pip the Cleric',role:'Cleric',blurb:'A gentle healer with a glowing sun charm and a kind word for all.',stats:{brave:1,clever:2,charm:3},best:'charm',fur:['#e3dbd2','#efe9e2'],ab:'heal',abName:'Warm Glow',abDesc:'A soft golden light: get back 2 hearts.'},
- ranger:{name:'Pip the Ranger',role:'Ranger',blurb:'A twig bow and Hazel, a loyal hedgehog who follows you everywhere.',stats:{brave:3,clever:2,charm:1},best:'brave',fur:['#9a7458','#a8846a'],ab:'boost',abName:'Hazel Helps',abDesc:'Hazel the hedgehog lends a paw: +3 to your next roll.'},
+ ranger:{name:'Pip the Ranger',role:'Ranger',blurb:'A twig bow and Hazel, a loyal hedgehog who follows you everywhere.',stats:{brave:3,clever:2,charm:1},best:'brave',fur:['#9a7458','#a8846a'],ab:'boost',abName:'Hazel Helps',abDesc:'Hazel the hedgehog lends a paw: +3 to your next roll this chapter.'},
  paladin:{name:'Pip the Paladin',role:'Paladin',blurb:'Golden helmet, sun shield and a heart as big as a cheese wheel.',stats:{brave:3,clever:1,charm:2},best:'brave',fur:['#c9a27a','#d4b08c'],ab:'strike',abName:'Sun Strike',abDesc:'In a fight, a shining blow wins a round instantly. Elsewhere, +3 to your next roll.'},
  druid:{name:'Pip the Druid',role:'Druid',blurb:'Leaf crown and a sprouting staff. Talks to plants, and they talk back.',stats:{brave:1,clever:3,charm:2},best:'clever',fur:['#b5714a','#c08060'],ab:'heal',abName:'Mossy Mend',abDesc:'Soft moss patches you up: get back 2 hearts.'}};
 
@@ -440,7 +440,7 @@ function useAbility(){
  if(veilOn()||sheetOn()||!abState().ready)return;const c=CLASSES[S.cls],t=ABTYPE();S.ab--;sfx('lucky');
  if(t==='ward'){S.ward=true;S.log={t:'info',m:`${c.abName}! Your next failed roll won't cost a heart.`}}
  if(t==='boost'){S.boost=3;S.log={t:'info',m:`${c.abName}! +3 to your next roll.`}}
- if(t==='heal'){S.hp=Math.min(S.max,S.hp+2);S.log={t:'win',m:`${c.abName}! You get back 2 hearts.`}}
+ if(t==='heal'){const g=Math.min(2,S.max-S.hp);S.hp+=g;S.log={t:'win',m:`${c.abName}! You get back ${g} heart${g>1?'s':''}.`}}
  if(t==='strike'){S.foe--;const m=`${c.abName}! ${SCENES[S.scene].fight.name} loses a round.`;if(S.foe<=0)return winFight(m);S.log={t:'win',m:`${m} ${S.foe} left to go!`};save();render();shakeFoe();return}
  save();render();const b=$('#abil');b&&b.focus({preventScroll:true})}
 function stats(){const b={...CLASSES[S.cls].stats};for(const id in S.inv){const bo=ITEMS[id].bonus;if(bo)for(const k in bo)b[k]+=bo[k]}return b}
@@ -455,7 +455,7 @@ function hero(cls,x=130,y=262,s=1,gear=true){
   rogue:`<path d="M-8 -60 Q-6 -112 26 -104 Q50 -98 46 -70 Q30 -86 6 -82 Q-2 -70 -8 -60z" fill="#3b3550"/><path d="M-26 -50 Q-34 -20 -26 0 L-6 -10 Q-14 -34 -8 -60z" fill="#3b3550"/><path d="M14 -76 h28" stroke="#2a2438" stroke-width="7" stroke-linecap="round" opacity=".85"/><circle cx="30" cy="-73" r="3" fill="#ffd84a"/><line x1="40" y1="-30" x2="64" y2="-44" stroke="#dfe6ee" stroke-width="3.5" stroke-linecap="round"/><rect x="34" y="-32" width="9" height="5" rx="2" fill="#6b4123" transform="rotate(-30 38 -30)"/>`,
   cleric:`<path d="M-10 -76 Q18 -116 46 -80 Q40 -90 18 -92 Q-2 -90 -10 -76z" fill="#fff4e0" stroke="#d9c2a0" stroke-width="2"/><path d="M-20 -60 Q-30 -20 -22 0 h20 Q-12 -30 -8 -62z" fill="#fff4e0" opacity=".9"/><circle cx="12" cy="-40" r="8" fill="#ffd84a" stroke="#d99400" stroke-width="2"/><g stroke="#ffd84a" stroke-width="2"><path d="M12 -52v-4M12 -24v-4M0 -40h-4M24 -40h4"/></g><circle class="flick" cx="12" cy="-40" r="14" fill="#fff6c4" opacity=".35"/>`,
   ranger:`<path d="M-4 -82 Q18 -104 44 -84 L50 -78 Q20 -86 -4 -82z" fill="#4f7a3a"/><path d="M40 -86 q14 -22 24 -24" stroke="#e0452b" stroke-width="3" fill="none"/><path d="M-30 -80 Q-56 -40 -30 0" stroke="#8a5a33" stroke-width="4" fill="none"/><path d="M-30 -80 L-30 0" stroke="#f4f1ea" stroke-width="1"/><g transform="translate(-58 -2)"><ellipse cx="0" cy="-10" rx="18" ry="12" fill="#7a5233"/><g stroke="#5c3a20" stroke-width="2.5" stroke-linecap="round"><path d="M-14 -16l-6 -6M-8 -20l-3 -8M0 -22v-8M8 -20l3 -8M-16 -8l-8 -2"/></g><circle cx="14" cy="-8" r="7" fill="#e7c9a0"/><circle cx="16" cy="-10" r="1.6" fill="#2a1a14"/><circle cx="21" cy="-7" r="2" fill="#2a1a14"/></g>`,
-  paladin:`<path d="M-4 -78 Q18 -114 42 -80 Z" fill="#ffd84a" stroke="#c9a24a" stroke-width="2"/><path d="M18 -110 v-10" stroke="#e0452b" stroke-width="5" stroke-linecap="round"/><g transform="translate(36 -36)"><circle r="17" fill="#fff4e0" stroke="#c9a24a" stroke-width="3"/><circle r="7" fill="#ffd84a"/><g stroke="#e9a100" stroke-width="2.5"><path d="M0 -13v3M0 10v3M-13 0h3M10 0h3"/></g></g>`,
+  paladin:`<path d="M-4 -78 Q18 -114 42 -80 Z" fill="#ffd84a" stroke="#c9a24a" stroke-width="2"/><path d="M18 -96 v-12" stroke="#e0452b" stroke-width="5" stroke-linecap="round"/><g transform="translate(36 -36)"><circle r="17" fill="#fff4e0" stroke="#c9a24a" stroke-width="3"/><circle r="7" fill="#ffd84a"/><g stroke="#e9a100" stroke-width="2.5"><path d="M0 -13v3M0 10v3M-13 0h3M10 0h3"/></g></g>`,
   druid:`<g fill="#5fb36a" stroke="#3f7f48" stroke-width="1.5"><ellipse cx="0" cy="-92" rx="8" ry="4" transform="rotate(-30 0 -92)"/><ellipse cx="14" cy="-100" rx="8" ry="4" transform="rotate(-10 14 -100)"/><ellipse cx="30" cy="-98" rx="8" ry="4" transform="rotate(20 30 -98)"/><ellipse cx="42" cy="-88" rx="8" ry="4" transform="rotate(40 42 -88)"/></g><circle cx="22" cy="-104" r="4" fill="#ff7eb6"/><path d="M46 -14 Q40 -60 54 -104" stroke="#7a5233" stroke-width="5" fill="none" stroke-linecap="round"/><g fill="#5fb36a"><ellipse cx="60" cy="-100" rx="7" ry="3.5" transform="rotate(-30 60 -100)"/><ellipse cx="48" cy="-108" rx="6" ry="3" transform="rotate(30 48 -108)"/></g>`};
  const [fu,fh]=(CLASSES[cls]||CLASSES.knight).fur;
  const g=gear?(has('petal')?`<path d="M-2 -88 q-10 -10 -2 -16 q8 6 2 16z" fill="#ff7eb6"/>`:'')+(has('shield')?`<g transform="translate(-6 -44) scale(.9)"><path d="M-14 26 L-10 0 Q0 -6 10 0 L14 26 Q0 32 -14 26z" fill="#c9d1db" stroke="#7d8793" stroke-width="2"/><path d="M-8 4 Q-6 14 -8 22" stroke="#fff" stroke-width="2" opacity=".7" fill="none"/></g>`:''):'';
@@ -535,7 +535,7 @@ const ART={
 const HEROY={floor:236,fridge:252,window:205,drawer:280,toaster:250,bread:246};
 function scene(id){
  const hx=id==='end'?160:id==='toaster'?150:130, hy=id==='sink'?195:(HEROY[id]||262);
- const raft=id==='sink'?`<ellipse cx="135" cy="200" rx="60" ry="12" fill="#ffd84a" stroke="#d99400" stroke-width="2"/>`:'';
+ const raft=id==='sink'?`<ellipse cx="118" cy="200" rx="80" ry="12" fill="#ffd84a" stroke="#d99400" stroke-width="2"/>`:'';
  return `<svg viewBox="0 0 600 300" role="img" aria-label="${SCENES[id]?.title||'The ending'}">${ART[id]()}${raft}${hero(S.cls,hx,hy)}</svg>`}
 
 /* ---------- helpers ---------- */
@@ -548,35 +548,42 @@ function snap(){return {cls:S.cls,hp:S.hp,inv:S.inv,found:S.found,scene:S.scene,
 function put(n,d){try{localStorage.setItem('pip-slot-'+n,JSON.stringify(d));return true}catch(e){return false}}
 function readSlot(n){try{const d=JSON.parse(localStorage.getItem('pip-slot-'+n));return d&&CLASSES[d.cls]&&SCENES[d.scene]?d:null}catch(e){return null}}
 function delSlot(n){try{localStorage.removeItem('pip-slot-'+n)}catch(e){}}
-try{const old=localStorage.getItem('pip-save');if(old){if(!localStorage.getItem('pip-slot-0'))localStorage.setItem('pip-slot-0',old);localStorage.removeItem('pip-save')}}catch(e){}
-function save(){if(S.cls&&SCENES[S.scene])put(0,snap())}
+try{const old=localStorage.getItem('pip-save');if(old){if(!localStorage.getItem('pip-slot-0')){const o=JSON.parse(old);o.t=o.t||Date.now();localStorage.setItem('pip-slot-0',JSON.stringify(o))}localStorage.removeItem('pip-save')}}catch(e){}
+let noStore=false;
+function save(){if(!(S.cls&&SCENES[S.scene]))return true;const ok=put(0,snap());if(!ok&&!noStore){noStore=true;note('Saving is not available in this browser, so progress will be lost if you leave.')}return ok}
+const runKey=d=>d&&[d.cls,d.scene,d.rolls,d.play,d.hp].join('|');
+/* before the autosave gets replaced by a different run, move it into a free manual slot so nothing is lost */
+function backupAuto(){const a=readSlot(0);if(!a)return 0;const k=runKey(a);if([1,2,3].some(n=>runKey(readSlot(n))===k))return 0;
+ const free=[1,2,3].find(n=>!readSlot(n));if(free&&put(free,a))return free;return -1}
 function saveSlot(n){const d=snap();d.pend=null;return put(n,d)}
 function newest(){let best=null;SLOTS.forEach(n=>{const d=readSlot(n);if(d&&(!best||(d.t||0)>(best.d.t||0)))best={n,d}});return best}
 function wipe(){delSlot(0)}
-function loadData(d){closeSheet();Object.assign(S,fresh(),d);sfx('start');render();window.scrollTo({top:0,behavior:'smooth'});focusTitle();
+function loadData(d){closeSheet();if(runKey(d)!==runKey(readSlot(0))){const b=backupAuto();if(b>0)setTimeout(()=>note(`Your autosave was kept safe in Slot ${b}.`),300)}Object.assign(S,fresh(),d);sfx('start');render();window.scrollTo({top:0,behavior:'smooth'});focusTitle();
  const pc=S.pend&&SCENES[S.scene]?.choices[S.pend.ci];if(pc&&!pc.auto){openDice(pc,S.pend.ci);showResult(S.pend.r,false,S.pend.b)}else S.pend=null}
 function slotCard(n,mode){const d=readSlot(n),saveable=mode==='save'&&n>0;
  const when=d&&d.t?new Date(d.t).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
  return `<div class="sl${d?'':' empty'}" data-n="${n}">${d?portrait(d.cls):'<div class="por none"></div>'}
   <div class="si"><b>${slotName(n)}${d?` · ${CLASSES[d.cls].name}`:''}</b>
-  ${d?`<small>${SCENES[d.scene].place}: ${SCENES[d.scene].title}</small><small>${d.hp} of 5 hearts · ${Object.values(d.inv||{}).reduce((a,b)=>a+b,0)} items · ${fmtTime(d.play||0)}</small><small>Saved ${when}</small>`:`<small>${n?'Empty slot':'Saves by itself at every new chapter'}</small>`}</div>
+  ${d?`<small>${SCENES[d.scene].place}: ${SCENES[d.scene].title}</small><small>${d.hp} of 5 hearts · ${Object.values(d.inv||{}).reduce((a,b)=>a+b,0)} items · ${fmtTime(d.play||0)}</small>${when?`<small>Saved ${when}</small>`:''}`:`<small>${n?'Empty slot':'Saves by itself at every new chapter'}</small>`}</div>
   <div class="sb">${mode==='load'&&d?`<button class="use" data-act="load">Load</button>`:''}${saveable?`<button class="use" data-act="save">${d?'Overwrite':'Save here'}</button>`:''}${d?`<button class="ghost del" data-act="del">Delete</button>`:''}</div></div>`}
 function wireSlots(root,mode){root.querySelectorAll('.sl button').forEach(b=>b.onclick=()=>{const n=+b.closest('.sl').dataset.n,act=b.dataset.act;
  if((act==='del'||(act==='save'&&readSlot(n)))&&!b.dataset.sure){b.dataset.sure=1;b.textContent=act==='del'?'Really delete?':'Really overwrite?';sfx('tap');return}
  if(act==='load'){const d=readSlot(n);if(d)loadData(d);return}
  if(act==='del'){delSlot(n);sfx('fail')}
  if(act==='save'){if(saveSlot(n)){sfx('item');note(`Saved to ${slotName(n)}!`)}else note('Saving is not available in this browser.')}
- mode==='save'?openSheet('save'):titleScreen()})}
+ if(mode==='save')openSheet('save');else{titleScreen();if(SLOTS.some(readSlot))openSheet('load')}})}
 const sheetOn=()=>$('#sheet').classList.contains('on');
-function openSheet(mode){const s=$('#sheet');
- s.querySelector('.sbody').innerHTML=`<h3 id="shT">${mode==='save'?'Save your adventure':'Load a saved game'}</h3><p class="tip">${mode==='save'?'Pick a slot. Your game also autosaves at the start of every chapter.':'Pick up where you left off.'}</p>
-  <div class="slist">${SLOTS.map(n=>slotCard(n,mode)).join('')}</div><button class="big" id="shClose">Back to the game</button>`;
+let opener=null;
+function openSheet(mode){const s=$('#sheet');if(!sheetOn())opener=document.activeElement;
+ s.querySelector('.sbody').innerHTML=`<h3 id="shT">${mode==='save'?'Save your adventure':'Load a saved game'}</h3><p class="tip">${mode==='save'?(noStore?'Saving is not available in this browser, sorry!':'Pick a slot. Your game also autosaves at the start of every chapter.'):'Pick up where you left off.'}</p>
+  <div class="slist">${SLOTS.map(n=>slotCard(n,mode)).join('')}</div><button class="big" id="shClose">${mode==='load'?'Back':'Back to the game'}</button>`;
  wireSlots(s,mode);$('#shClose').onclick=closeSheet;
  if(!sheetOn()){s.classList.add('on');$('.wrap').inert=true;sfx('open')}
  (s.querySelector('[data-act=save]')||$('#shClose')).focus()}
-function closeSheet(){const s=$('#sheet');if(!sheetOn())return;s.classList.remove('on');$('.wrap').inert=false;const b=$('#saveBtn');b&&b.focus()}
+function closeSheet(){const s=$('#sheet');if(!sheetOn())return;s.classList.remove('on');$('.wrap').inert=false;const b=(opener&&document.contains(opener)&&opener)||$('#saveBtn')||$('#loadBtn')||$('#resume')||$('.hero');b&&b.focus({preventScroll:true});opener=null}
 function note(m){const t=$('#toast');clearTimeout(toastT);toastQ=[];t.innerHTML=`<b>${m}</b>`;t.classList.remove('on');void t.offsetWidth;t.classList.add('on');toastT=setTimeout(()=>t.classList.remove('on'),2200)}
-setInterval(()=>{if(S.cls&&SCENES[S.scene]&&!document.hidden&&app.querySelector('.game'))S.play++},1000);
+setInterval(()=>{if(S.cls&&SCENES[S.scene]&&!document.hidden&&app.querySelector('.game')){S.play++;if(S.play%60===0){const w=app.querySelector('.who small');if(w)w.textContent=`${CLASSES[S.cls].role} · ${fmtTime(S.play)} played`}}},1000);
+const saveIfPlaying=()=>{if(app.querySelector('.game'))save()};addEventListener('pagehide',saveIfPlaying);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveIfPlaying()});
 
 /* ---------- screens ---------- */
 function titleScreen(){
@@ -595,16 +602,20 @@ function titleScreen(){
   <span class="abl"><b>${c.abName}:</b> ${c.abDesc}</span></button>`).join('')}</div>`;
  if(nw)$('#resume').onclick=()=>loadData(readSlot(nw.n));
  const lb=$('#loadBtn');if(lb)lb.onclick=()=>openSheet('load');
- app.querySelectorAll('.hero').forEach(b=>b.onclick=()=>{Object.assign(S,fresh(),{cls:b.dataset.cls});const c=CLASSES[S.cls];
+ app.querySelectorAll('.hero').forEach(b=>b.onclick=()=>{
+  if(readSlot(0)&&!b.dataset.sure){const k=backupAuto();
+   if(k<0){b.dataset.sure=1;let r=b.querySelector('.ribbon');if(!r){r=document.createElement('span');r.className='ribbon';b.prepend(r)}r.textContent='Click again: replaces your autosave';r.style.background='var(--brave)';sfx('tap');return}
+   if(k>0)setTimeout(()=>note(`Your last adventure was kept safe in Slot ${k}.`),300)}
+  Object.assign(S,fresh(),{cls:b.dataset.cls});const c=CLASSES[S.cls];
   S.log={t:'info',m:`You are ${c.name}! Your best skill is ${STATS[c.best].name}, so choices with that colour are easiest for you. Your special ability, ${c.abName}, is in the panel ${innerWidth<900?'below':'on the right'}. Grandma packed your bag: 2 Sugar Crumbs and a Lucky Button.`};
   sfx('start');go('hole')});
 }
-function go(id){if(id!=='end')sfx('page');S.scene=id;S.spent=[];S.sel=null;S.ab=1;if(SCENES[id]?.fight)S.foe=SCENES[id].fight.hp;save();render();window.scrollTo({top:0,behavior:'smooth'});focusTitle()}
+function go(id){if(id!=='end')sfx('page');S.scene=id;S.spent=[];S.sel=null;S.ab=1;S.boost=0;S.ward=false;if(SCENES[id]?.fight)S.foe=SCENES[id].fight.hp;save();render();window.scrollTo({top:0,behavior:'smooth'});focusTitle()}
 function abHtml(){const c=CLASSES[S.cls],st=abState();
  return `<div class="ability${st.on?' on':''}"><b>${c.abName}</b> <span class="uses">${S.ab>0?'1 use this chapter':'recharging'}</span><p>${c.abDesc}</p>
   ${st.ready?`<button class="use" id="abil" style="background:var(--clever)">Use ${c.abName}</button>`:`<p class="tip">${st.msg}</p>`}</div>`}
 function portrait(cls,big){return `<svg class="${big?'pbig':'por'}" viewBox="-40 -150 130 130" aria-hidden="true"><rect x="-40" y="-150" width="130" height="130" fill="${STATS[CLASSES[cls].best].hex}" opacity=".3"/>${hero(cls,0,0,1,false)}</svg>`}
-const fmtTime=s=>s<60?'under a minute':s<3600?`${Math.round(s/60)} min`:`${Math.floor(s/3600)} h ${Math.round(s%3600/60)} min`;
+const fmtTime=s=>{if(s<60)return 'under a minute';const m=Math.round(s/60);return m<60?`${m} min`:`${Math.floor(m/60)} h ${m%60} min`};
 function bagHtml(){
  const ids=Object.keys(S.inv),slots=Math.max(8,ids.length);
  const sel=S.sel&&has(S.sel)?S.sel:null,why=sel?canUse(sel):'';
@@ -642,7 +653,7 @@ function render(){
  app.querySelectorAll('.ch[data-i]').forEach(b=>b.onclick=()=>openDice(sc.choices[b.dataset.i],+b.dataset.i));
  app.querySelectorAll('.slot[data-id]').forEach(b=>b.onclick=()=>{if(veilOn())return;const id=b.dataset.id;S.sel=S.sel===id?null:id;sfx('tap');render();const n=app.querySelector(`.slot[data-id="${id}"]`);n&&n.focus()});
  const ab=$('#abil');if(ab)ab.onclick=useAbility;
- $('#saveBtn').onclick=()=>openSheet('save');$('#titleBtn').onclick=()=>{save();titleScreen();window.scrollTo({top:0,behavior:'smooth'})};
+ $('#saveBtn').onclick=()=>openSheet('save');$('#titleBtn').onclick=e=>{if(!save()&&!e.currentTarget.dataset.sure){e.currentTarget.dataset.sure=1;e.currentTarget.textContent='Leave? Progress is lost';return}titleScreen();window.scrollTo({top:0,behavior:'smooth'})};
  const u=$('#use');if(u)u.onclick=()=>{const id=S.sel;useItem(id);if(S.scene!=='end'){const n=app.querySelector(`.slot[data-id="${id}"]`)||app.querySelector('.bag h3');n&&(n.tabIndex=n.tabIndex<0?-1:n.tabIndex,n.focus({preventScroll:true}))}};
 }
 
@@ -699,7 +710,7 @@ function winFight(msg){sfx('victory');const sc=SCENES[S.scene];S.log={t:'win',m:
 function knockout(msg){
  const sc=SCENES[S.scene],back=[...new Set(S.spent)].map(i=>ITEMS[i].name);
  S.spent.forEach(id=>{S.inv[id]=(S.inv[id]||0)+1;if(id==='spoon')S.gave=false});S.spent=[];
- S.hp=3;S.ab=1;if(sc.fight)S.foe=sc.fight.hp;sfx('ko');
+ S.hp=3;S.ab=1;S.boost=0;S.ward=false;if(sc.fight)S.foe=sc.fight.hp;sfx('ko');
  S.log={t:'info',m:`${msg} Oof, you're out of hearts! You tumble all the way home, and Grandma Mouse patches you up with 3 fresh hearts. Let's try that again!${back.length?` Your ${back.join(' and ')} ${back.length>1?'are':'is'} back in your bag.`:''}`};
  save();render();focusTitle()}
 function focusTitle(){const t=$('#sceneTitle');t&&t.focus({preventScroll:true})}
