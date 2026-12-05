@@ -396,7 +396,7 @@ const need=c=>Math.max(1,c.dc-stats()[c.stat]);
 function odds(c){if(c.auto)return {n:0,p:100,w:'Sure thing'};const n=need(c),p=Math.min(20,21-n)*5;const w=p>=80?'Very likely':p>=60?'Good chance':p>=40?'Risky':'Long shot';return {n,p,w}}
 const heart=f=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.3-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.7-8 11-8 11z" fill="${f?'var(--heart)':'none'}" stroke="var(--heart)" stroke-width="2"/></svg>`;
 function save(){try{localStorage.setItem('pip-save',JSON.stringify({cls:S.cls,hp:S.hp,inv:S.inv,found:S.found,scene:S.scene,foe:S.foe,rolls:S.rolls,crits:S.crits,log:S.log,spent:S.spent,gave:S.gave,pend:S.pend}))}catch(e){}}
-function load(){try{const d=JSON.parse(localStorage.getItem('pip-save'));return d&&CLASSES[d.cls]&&(SCENES[d.scene]||d.scene==='end')?d:null}catch(e){return null}}
+function load(){try{const d=JSON.parse(localStorage.getItem('pip-save'));return d&&CLASSES[d.cls]&&SCENES[d.scene]?d:null}catch(e){return null}}
 function wipe(){try{localStorage.removeItem('pip-save')}catch(e){}}
 
 /* ---------- screens ---------- */
@@ -412,7 +412,7 @@ function titleScreen(){
  <div class="heroes">${Object.entries(CLASSES).map(([k,c])=>`<button class="hero" data-cls="${k}" style="--c:${STATS[c.best].c}">
   <svg viewBox="0 0 220 150" aria-hidden="true"><circle cx="110" cy="60" r="90" fill="${STATS[c.best].hex}" opacity=".25"/><rect y="130" width="220" height="20" fill="#2a1410"/>${hero(k,96,136,1,false)}</svg>
   <h3>${c.name}</h3><p>${c.blurb}</p><span class="chip" style="--c:${STATS[c.best].c};background:var(--c)">${STATS[c.best].name} +4</span></button>`).join('')}</div>`;
- if(sv)$('#resume').onclick=()=>{Object.assign(S,fresh(),sv);tune([523,659,784]);render();window.scrollTo({top:0,behavior:'smooth'});focusTitle();
+ if(sv&&sv.scene!=='end')$('#resume').onclick=()=>{Object.assign(S,fresh(),sv);tune([523,659,784]);render();window.scrollTo({top:0,behavior:'smooth'});focusTitle();
   const pc=S.pend&&SCENES[S.scene]?.choices[S.pend.ci];if(pc&&!pc.auto){openDice(pc,S.pend.ci);showResult(S.pend.r,false)}else S.pend=null};
  app.querySelectorAll('.hero').forEach(b=>b.onclick=()=>{Object.assign(S,fresh(),{cls:b.dataset.cls});
   S.log={t:'info',m:`You are ${CLASSES[S.cls].name}! Your best skill is ${STATS[CLASSES[S.cls].best].name}, so choices with that colour are easiest for you. Grandma packed your bag: 2 Sugar Crumbs and a Lucky Button.`};
@@ -503,10 +503,10 @@ function burst(n){if(matchMedia('(prefers-reduced-motion: reduce)').matches)retu
 function shakeFoe(){const f=document.querySelector('#foe');if(f){f.classList.remove('hit');void f.getBBox;f.classList.add('hit')}}
 function winFight(msg){const sc=SCENES[S.scene];S.log={t:'win',m:`${msg} ${sc.done}`};if(sc.reward)for(const id in sc.reward)give(id,sc.reward[id]);go(sc.next)}
 function knockout(msg){
- const sc=SCENES[S.scene],back=S.spent.length;
+ const sc=SCENES[S.scene],back=[...new Set(S.spent)].map(i=>ITEMS[i].name);
  S.spent.forEach(id=>{S.inv[id]=(S.inv[id]||0)+1;if(id==='spoon')S.gave=false});S.spent=[];
  S.hp=3;if(sc.fight)S.foe=sc.fight.hp;
- S.log={t:'info',m:`${msg} Oof, you're out of hearts! You tumble all the way home, and Grandma Mouse patches you up with 3 fresh hearts. Let's try that again!${back?' Anything you used in this challenge is back in your bag.':' You keep everything in your bag.'}`};
+ S.log={t:'info',m:`${msg} Oof, you're out of hearts! You tumble all the way home, and Grandma Mouse patches you up with 3 fresh hearts. Let's try that again!${back.length?` Your ${back.join(' and ')} ${back.length>1?'are':'is'} back in your bag.`:''}`};
  save();render();focusTitle()}
 function focusTitle(){const t=$('#sceneTitle');t&&t.focus({preventScroll:true})}
 function cont(){
@@ -531,7 +531,7 @@ function endScreen(){
  const total=Object.keys(ITEMS).length,got=S.found.filter(i=>ITEMS[i]).length;
  app.innerHTML=`<div class="stage"><svg viewBox="0 0 600 300" role="img" aria-label="Pip brings home the Golden Crumb">${ART.end()}${hero(S.cls,160,262)}</svg><span class="badge">The end</span></div>
  <div class="story">${S.log?`<div class="log win">${S.log.m}</div>`:''}
-  <h2>Home with the Golden Crumb!</h2>
+  <h2 tabindex="-1" id="sceneTitle">Home with the Golden Crumb!</h2>
   <p>You carry the Golden Crumb home at sunrise, and Smoulder tags along${S.gave?', still hugging his Shiny Spoon':''}. Now he warms the whole village every winter and toasts everyone's breakfast. Turns out the scariest dragon just needed a friend.</p>
   <div class="how" style="margin:14px 0;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
    <div><span class="n" style="background:var(--charm)">${'★'.repeat(stars)}</span>${stars} of 3 stars</div>
@@ -542,7 +542,7 @@ function endScreen(){
   <div class="coll">${Object.keys(ITEMS).map(id=>`<div class="${S.found.includes(id)?'':'miss'}">${iconSvg(id)}<span>${S.found.includes(id)?ITEMS[id].name:'???'}</span></div>`).join('')}</div>
   <p class="tip">You just played the core of every tabletop RPG: choose an action, roll a d20, add a bonus, beat a target number, and collect loot! Try a different hero or new choices to find every item.</p>
   <button class="big" id="again">Play again</button></div>`;
- $('#again').onclick=()=>{Object.assign(S,fresh());titleScreen();window.scrollTo({top:0,behavior:'smooth'})};
+ $('#again').onclick=()=>{Object.assign(S,fresh());titleScreen();window.scrollTo({top:0,behavior:'smooth'});const f=app.querySelector('.hero');f&&f.focus({preventScroll:true})};
 }
 
 $('#rollBtn').onclick=roll;$('#contBtn').onclick=cont;$('#luckBtn').onclick=luck;
