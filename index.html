@@ -143,7 +143,7 @@ details.journal{margin-top:10px}details.journal summary{cursor:pointer;font:800 
 .perk .use{background:linear-gradient(180deg,#9a3018,#5a170b);display:flex;gap:6px;justify-content:center;align-items:center}.perk .use svg{width:16px;height:16px}
 .perk.own{--fbg:linear-gradient(180deg,#1d2a1f,#101810)}.perk.own .use{background:var(--ok)}
 .perk .use[aria-disabled=true]{filter:grayscale(.6) brightness(.8);cursor:not-allowed}
-.bosses{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:12px 0}
+.bosses{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}@media(max-width:480px){.bosses{grid-template-columns:repeat(2,1fr)}}
 .bosses div{display:flex;align-items:center;gap:8px;background:#0000000f;border:1px solid #8a6a3a77;border-radius:4px;padding:6px 10px;font-weight:800;font-size:14px;opacity:.6}
 .bosses div.done{opacity:1;border-color:var(--ok-p)}.bosses span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#c9b084;flex:none}
 .bosses .done span{background:var(--ok-p);color:#fff}
@@ -431,8 +431,11 @@ Object.assign(SCENES,{
    {label:'Follow the footprints quietly',stat:'clever',dc:9,win:'They lead to a nest of bottle caps and one cold, empty teacup. You find a Sugar Crumb someone was saving.',gain:{crumb:1},lose:'You sneeze on the ash. Achoo! A cloud of soot gets in your eyes. (-1 heart)'},
    {label:'Read the note on the back out loud',stat:'charm',dc:9,win:'"I wish I had a home like this." Your voice goes soft. You tuck a Rose Petal into the drawing, just in case.',gain:{petal:1},lose:'The paper crumbles to ash as you read it. Your paws get singed. (-1 heart)'},
    {label:'Sweep the ash into a neat pile',stat:'brave',dc:9,win:'Under the ash: a shiny penny-sized button! Bo the beetle will want to trade for that.',coin:4,lose:'The ash pile collapses on you. Cough, cough! (-1 heart)'}]}});
-const RUSH=['rquack','rworm','toaster','spider','rbutter','oven'];
-RUSH.forEach(id=>{if(SCENES[id].hurt===undefined)SCENES[id].hurt=1});
+/* easy 2-round foes first, then the 3-round ones, then Smoulder. rgloop, rpickle and rtwirl come from FOEPACK further down */
+const RUSH=['rquack','rgloop','rworm','rpickle','toaster','spider','rtwirl','rbutter','oven'];
+RUSH.forEach(id=>{if(SCENES[id]&&SCENES[id].hurt===undefined)SCENES[id].hurt=1});
+/* the Silk Rope opens a choice against Sir Crusty and Twirly: worth offering while either is still ahead */
+const ropeLast=()=>Math.max(RUSH.indexOf('toaster'),RUSH.indexOf('rtwirl'));
 SCENES.spider.rushDone='Madame Nibs throws up four of her arms. "Fine, fine, you scamp! Off you go!"';
 SCENES.toaster.rushDone='Sir Crusty bows. "You fight with honour, small one."';
 const isRush=()=>S.mode==='rush';
@@ -992,7 +995,7 @@ const heartsMini=()=>`<div class="mini" aria-hidden="true">${Array.from({length:
 const logHtml=()=>S.log?`<div class="log ${S.log.t}">${S.log.m}</div>`:'';
 const stopBadge=t=>`Stop ${S.pos.r+1} of ${MAP_ROWS} · ${NODE[t].name}`;
 /* the item the rush can still hand out at a later rest stop (only before the fight that needs it) */
-const laterRush=id=>id==='spoon'?RUSH.indexOf('oven')>S.ri:id==='rope'?RUSH.indexOf('toaster')>S.ri:S.ri<RUSH.length-1;
+const laterRush=id=>id==='spoon'?RUSH.indexOf('oven')>S.ri:id==='rope'?ropeLast()>S.ri:S.ri<RUSH.length-1;
 function render(){
  if(S.scene==='runend')return runEndScreen();
  if(S.scene==='rest')return restScreen();
@@ -1217,7 +1220,7 @@ function runEndScreen(){
 const TREATS={heal:{name:"Grandma's Soup",desc:'A warm bowl: get back 3 hearts right now.'},crumb:{name:'Two Sugar Crumbs',desc:'Two snacks for your bag. Each heals 1 heart.'},cheese:{name:'Cheese Wedge',desc:ITEMS.cheese.desc},pepper:{name:'Pepper Pouch',desc:ITEMS.pepper.desc},button:{name:'Lucky Button',desc:ITEMS.button.desc},shield:{name:'Thimble Shield',desc:ITEMS.shield.desc},lens:{name:'Glass Bead Lens',desc:ITEMS.lens.desc},petal:{name:'Rose Petal',desc:ITEMS.petal.desc},rope:{name:'Silk Rope',desc:'Madame Nibs\' silk. Unlocks sure-thing moves, like tying up Sir Crusty.'},purse:{name:'Purse of Pennies',desc:'Eight shiny pennies to spend in a shop.'},tea:{name:'Dandelion Tea',desc:'A hot cup from Bo: get back 2 hearts right now.'},spoon:{name:'Shiny Spoon',desc:'Smoulder loves shiny things... a sure-thing move worth 2 wins.'}};
 function makeRest(){const next=RUSH[S.ri],pool=['crumb','cheese','pepper','button'];
  ['shield','lens','petal'].forEach(g=>{if(!has(g))pool.push(g)});
- if(!has('rope')&&RUSH.indexOf('toaster')>=S.ri)pool.push('rope');
+ if(!has('rope')&&ropeLast()>=S.ri)pool.push('rope');
  if(!has('spoon')&&next==='oven')pool.push('spoon','spoon');
  const out=S.hp<=3?['heal']:[];if(S.hp<S.max&&!out.length)pool.push('heal');
  while(out.length<3&&pool.length){const i=Math.floor(Math.random()*pool.length),x=pool.splice(i,1)[0];if(!out.includes(x))out.push(x)}
